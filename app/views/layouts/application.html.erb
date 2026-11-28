@@ -24,6 +24,19 @@
         <div class="header-top-row">
           <%= link_to "Ho Ho Hack!", root_path, class: "site-title" %>
 
+          <% state = EventSchedule.banner_state %>
+          <div class="countdown-banner"
+               id="hackathon-countdown-banner"
+               data-phase="<%= state[:phase] %>"
+               data-event-start="<%= EventSchedule::EVENT_START.to_i * 1000 %>"
+               data-wish-warning-start="<%= EventSchedule::WISH_WARNING_START.to_i * 1000 %>"
+               data-wish-cutoff="<%= EventSchedule::WISH_CUTOFF.to_i * 1000 %>"
+               data-event-end="<%= EventSchedule::EVENT_END.to_i * 1000 %>">
+            <span class="countdown-lead" id="countdown-lead"><%= state[:lead] %></span>
+            <span class="countdown-clock" id="countdown-clock"><%= EventSchedule.format_countdown %></span>
+            <span class="countdown-subtext" id="countdown-subtext"><%= state[:subtext] %></span>
+          </div>
+
           <div class="header-right">
             <% if logged_in? %>
               <%= link_to "@#{current_user.handle}", account_path, class: "header-user-link" %>
@@ -104,6 +117,65 @@
         root.setAttribute("data-theme", next);
         localStorage.setItem("hhh_theme", next);
       });
+
+      (function() {
+        var banner = document.getElementById("hackathon-countdown-banner");
+        if (!banner) return;
+
+        var leadEl = document.getElementById("countdown-lead");
+        var clockEl = document.getElementById("countdown-clock");
+        var subEl = document.getElementById("countdown-subtext");
+
+        var eventStart = parseInt(banner.getAttribute("data-event-start"), 10);
+        var wishWarningStart = parseInt(banner.getAttribute("data-wish-warning-start"), 10);
+        var wishCutoff = parseInt(banner.getAttribute("data-wish-cutoff"), 10);
+        var eventEnd = parseInt(banner.getAttribute("data-event-end"), 10);
+
+        function pad2(n) {
+          return n < 10 ? "0" + n : "" + n;
+        }
+
+        function updateBanner() {
+          var now = Date.now();
+          var phase, lead, target, subtext;
+
+          if (now < eventStart) {
+            phase = "pre_event";
+            lead = "Gift submissions open in";
+            target = eventStart;
+            subtext = "Add your wishes now!";
+          } else if (now >= wishWarningStart && now < wishCutoff) {
+            phase = "wish_cutoff_warning";
+            lead = "Wish submissions will be cutoff in";
+            target = wishCutoff;
+            subtext = "Get your final wishes in before then!";
+          } else if (now < eventEnd) {
+            phase = "active_event";
+            lead = "Event ends in";
+            target = eventEnd;
+            subtext = "";
+          } else {
+            phase = "ended";
+            lead = "Event has ended";
+            target = eventEnd;
+            subtext = "Merry Christmas and thank you for participating!";
+          }
+
+          var diffSec = Math.max(Math.floor((target - now) / 1000), 0);
+          var d = Math.floor(diffSec / 86400);
+          var h = Math.floor((diffSec % 86400) / 3600);
+          var m = Math.floor((diffSec % 3600) / 60);
+          var s = diffSec % 60;
+
+          banner.setAttribute("data-phase", phase);
+          leadEl.textContent = lead;
+          clockEl.textContent = pad2(d) + "d " + pad2(h) + "h " + pad2(m) + "m " + pad2(s) + "s";
+          subEl.textContent = subtext;
+        }
+
+        updateBanner();
+        setInterval(updateBanner, 1000);
+      })();
     </script>
   </body>
 </html>

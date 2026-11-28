@@ -63,7 +63,7 @@ class GiftDraftsTest < ActionDispatch::IntegrationTest
     assert gift.published?
     assert_equal 1, @wish.reload.fulfillments_count
     assert_includes @giver.user_achievements.pluck(:achievement_key), "gift_giver"
-    assert_includes @giver.user_achievements.pluck(:achievement_key), "i_made_a_game"
+    assert_includes @giver.user_achievements.pluck(:achievement_key), "game_giver"
 
     get gifts_path
     assert_response :success

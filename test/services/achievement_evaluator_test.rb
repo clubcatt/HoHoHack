@@ -88,12 +88,12 @@ class AchievementEvaluatorTest < ActiveSupport::TestCase
     assert_includes @bob.user_achievements.pluck(:achievement_key), "balancer"
   end
 
-  test "awards i_made_a_game when gift has is_game checked" do
+  test "awards game_giver when gift has is_game checked" do
     gift = create_gift_for(@alice, [@wish1], is_game: true)
 
     AchievementEvaluator.evaluate_after_gift!(gift)
 
-    assert_includes @alice.user_achievements.pluck(:achievement_key), "i_made_a_game"
+    assert_includes @alice.user_achievements.pluck(:achievement_key), "game_giver"
   end
 
   test "awards dreamer when a wish becomes locked either via gift fulfillment or after 24 hours" do

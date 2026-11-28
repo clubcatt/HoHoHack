@@ -26,7 +26,7 @@ namespace :discord do
     env_lines = []
 
     UserAchievement::DEFINITIONS.each do |defn|
-      role_name = "HHH: #{defn[:name]}"
+      role_name = "HHH #{defn[:name]}"
       role = existing_roles[role_name] || existing_roles[defn[:name]]
 
       unless role

@@ -50,7 +50,7 @@ class AchievementEvaluator
 
     # 8. Game Giver: At least one of the user's published gifts is a video game or interactive experience
     if published_gifts.where(is_game: true).exists?
-      UserAchievement.award!(giver, "i_made_a_game")
+      UserAchievement.award!(giver, "game_giver")
     end
 
     # 9. Dreamer: Wish author gets Dreamer when their wish gets locked in (either via gift fulfillment or after 24 hours)

@@ -21,7 +21,7 @@ class UserAchievement < ApplicationRecord
       description: "Submitted at least 10 gifts."
     },
     {
-      key: "i_made_a_game",
+      key: "game_giver",
       name: "Game Giver",
       description: "Created a gift that is a video game or interactive experience."
     },
