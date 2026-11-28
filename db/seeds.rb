@@ -4,27 +4,28 @@ if Rails.env.development?
   puts "Seeding development database with sample Ho Ho Hack 2026 data..."
 
   users_data = [
-    { discord_id: "100001", handle: "mark", is_admin: true },
-    { discord_id: "100002", handle: "claire", is_admin: false },
-    { discord_id: "100003", handle: "devon", is_admin: false },
-    { discord_id: "100004", handle: "sam", is_admin: false },
-    { discord_id: "100005", handle: "alex", is_admin: false },
-    { discord_id: "100006", handle: "riley", is_admin: false }
+    { discord_id: "100001", handle: "mark", is_admin: true, avatar_url: "/seed_avatars/mark.png" },
+    { discord_id: "100002", handle: "claire", is_admin: false, avatar_url: "/seed_avatars/claire.png" },
+    { discord_id: "100003", handle: "devon", is_admin: false, avatar_url: "/seed_avatars/devon.png" },
+    { discord_id: "100004", handle: "sam", is_admin: false, avatar_url: "/seed_avatars/sam.png" },
+    { discord_id: "100005", handle: "alex", is_admin: false, avatar_url: "/seed_avatars/alex.png" },
+    { discord_id: "100006", handle: "riley", is_admin: false, avatar_url: "/seed_avatars/riley.png" }
   ]
 
   users = {}
   users_data.each do |u|
-    user = User.find_or_create_by!(discord_id: u[:discord_id]) do |record|
-      record.handle = u[:handle]
-      record.is_admin = u[:is_admin]
-    end
+    user = User.find_or_initialize_by(discord_id: u[:discord_id])
+    user.handle = u[:handle]
+    user.is_admin = u[:is_admin]
+    user.avatar_url = u[:avatar_url]
+    user.save!
     users[u[:handle]] = user
   end
 
   wishes_data = [
     { text: "A synthesizer sound or chiptune using a non-standard time signature", author: "mark" },
     { text: "A snow shader or particle effect that reacts to wind", author: "claire" },
-    { text: "A recipe or food item documented like an alchemy manual", author: "devon" },
+    { text: "A 3D low-poly winter cabin or lantern prop", author: "devon" },
     { text: "Something involving a mischievous raccoon in winter", author: "sam" },
     { text: "A 1-bit pixel art postcard from a fictional mountain town", author: "alex" },
     { text: "A short brass fanfare or marching cadence", author: "mark" },

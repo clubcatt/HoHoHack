@@ -64,4 +64,15 @@ class WishesRulesTest < ActionDispatch::IntegrationTest
       assert_match(/no gifts/, flash[:alert])
     end
   end
+
+  test "allows updating description after creation while keeping wish text immutable" do
+    wish = Wish.create!(user: @user, text: "Original immutable wish")
+
+    patch wish_path(wish), params: { wish: { text: "Attempted change", description: "Extra helpful details for elves" } }
+    assert_redirected_to new_wish_path
+
+    wish.reload
+    assert_equal "Original immutable wish", wish.text
+    assert_equal "Extra helpful details for elves", wish.description
+  end
 end

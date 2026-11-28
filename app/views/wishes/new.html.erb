@@ -28,7 +28,7 @@
 <% end %>
 
 <p class="wish-page-intro" style="margin-top: -0.75rem; margin-bottom: 2rem;">
-  It is possible for you to delete a wish and create a new one, but only if there are no gifts for it, and it has been up for less than 24 hours.
+  You can add additional details and an expanded description after you have created the wish. It is possible for you to delete a wish and create a new one, but only if there are no gifts for it, and it has been up for less than 24 hours.
 </p>
 
 <div class="board-controls">
@@ -59,6 +59,9 @@
           <tr>
             <td>
               <span class="wish-title"><%= wish.text %></span>
+              <% if wish.description.present? %>
+                <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.2rem; white-space: pre-line;"><%= wish.description %></div>
+              <% end %>
             </td>
             <% if current_user&.is_admin? %>
               <td>
@@ -67,13 +70,18 @@
             <% end %>
             <td style="font-variant-numeric: tabular-nums;"><%= wish.fulfillments_count %></td>
             <td style="text-align: right;">
-              <% if wish.deletable_by_owner? %>
-                <div style="display: inline-flex; gap: 0.35rem; flex-wrap: wrap; justify-content: flex-end;">
+              <div style="display: inline-flex; gap: 0.35rem; flex-wrap: wrap; justify-content: flex-end; align-items: center;">
+                <button type="button"
+                        class="btn btn-sm js-edit-wish-btn"
+                        data-wish-url="<%= wish_path(wish) %>"
+                        data-wish-text="<%= wish.text %>"
+                        data-wish-description="<%= wish.description.to_s %>">
+                  Edit
+                </button>
+                <% if wish.deletable_by_owner? %>
                   <%= button_to "Delete", wish_path(wish), method: :delete, class: "btn btn-sm btn-danger", form: { onsubmit: "return confirm('Delete this wish permanently?');" } %>
-                </div>
-              <% else %>
-                <span style="font-size: 0.75rem; color: var(--text-muted);">Locked</span>
-              <% end %>
+                <% end %>
+              </div>
             </td>
           </tr>
         <% end %>
@@ -82,16 +90,79 @@
   </table>
 </section>
 
+<div class="modal-backdrop" id="edit-wish-modal" aria-hidden="true">
+  <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="edit-wish-modal-title">
+    <h2 class="modal-title" id="edit-wish-modal-title">Edit your Wish</h2>
+
+    <%= form_with url: "#", method: :patch, local: true, id: "edit-wish-form" do %>
+      <div class="form-group">
+        <label class="form-label">Wish</label>
+        <div class="modal-readonly-box" id="modal-wish-text"></div>
+        <div class="form-hint"><em>Wish text is final and cannot be edited.</em></div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="modal-wish-description">Description</label>
+        <textarea name="wish[description]" id="modal-wish-description" class="form-textarea" rows="4" placeholder="Add additional details or context for gift makers..."></textarea>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1.1rem;">
+        <button type="button" class="btn btn-sm" id="close-wish-modal">Cancel</button>
+        <button type="submit" class="btn btn-sm btn-primary">Save</button>
+      </div>
+    <% end %>
+  </div>
+</div>
+
+<script>
+  (function() {
+    var modal = document.getElementById("edit-wish-modal");
+    var form = document.getElementById("edit-wish-form");
+    var textEl = document.getElementById("modal-wish-text");
+    var descEl = document.getElementById("modal-wish-description");
+    var closeBtn = document.getElementById("close-wish-modal");
+
+    document.querySelectorAll(".js-edit-wish-btn").forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        form.setAttribute("action", btn.getAttribute("data-wish-url"));
+        textEl.textContent = btn.getAttribute("data-wish-text");
+        descEl.value = btn.getAttribute("data-wish-description") || "";
+        modal.classList.add("open");
+        modal.setAttribute("aria-hidden", "false");
+        setTimeout(function() { descEl.focus(); }, 50);
+      });
+    });
+
+    function closeModal() {
+      modal.classList.remove("open");
+      modal.setAttribute("aria-hidden", "true");
+    }
+
+    if (closeBtn) closeBtn.addEventListener("click", closeModal);
+    if (modal) {
+      modal.addEventListener("click", function(e) {
+        if (e.target === modal) closeModal();
+      });
+    }
+    document.addEventListener("keydown", function(e) {
+      if (e.key === "Escape" && modal && modal.classList.contains("open")) closeModal();
+    });
+  })();
+</script>
+
 <script>
   (function() {
     var input = document.getElementById("golden-wish-input");
     if (!input) return;
 
     function autoResize() {
-      input.style.height = "auto";
+      input.style.height = "0px";
       input.style.height = input.scrollHeight + "px";
     }
     autoResize();
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(autoResize);
+    }
 
     var canvas = document.createElement("canvas");
     var ctx = canvas.getContext("2d");

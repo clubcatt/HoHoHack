@@ -1,7 +1,7 @@
 # Ho Ho Hack 2026 — Web Application Specification
 
 ## 1. Overview & Core Concept
-Ho Ho Hack is a collaborative, communal hackathon running from **December 1st through December 25th (ending Christmas morning)**. Participants submit up to **5 atomic wishes** into a shared wishlist (open until the final 2 weeks) and act as "worker elves" creating gifts (games, music, art, recipes, shaders, etc.) that fulfill one or more wishes.
+Ho Ho Hack is a collaborative, communal hackathon running from **December 1st through December 25th (ending Christmas morning)**. Participants submit up to **5 atomic wishes** into a shared wishlist (open until the final 2 weeks) and act as "worker elves" creating gifts (games, music, art, shaders, etc.) that fulfill one or more wishes.
 
 Unlike traditional 1-to-1 secret santa game jams, the collective goals are:
 1. **Maximize Total Gifts**: Produce lightweight, frequent gifts.
@@ -65,14 +65,14 @@ Displayed in a 3-column card grid below the leaderboard. Each card shows a Font 
 
 | Achievement Title | Criteria / Description |
 | :--- | :--- |
-| **Early giver** | First 10 people to submit an early gift. |
+| **Early Giver** | First 32 people to submit an early gift. |
 | **Grand Giver** | Created a gift that resulted in all wishes on the communal wishlist being fulfilled. |
-| **Gift giver** | Submitted at least one gift. |
+| **Gift Giver** | Submitted at least one gift. |
 | **Gift Manufacturer** | Submitted at least 10 gifts. |
-| **Joy spreader** | Fulfilled every wish on the leaderboard at least once. |
-| **Popular kid** | One of your wishes has received more than 10 gifts. |
+| **Joy Spreader** | Fulfilled every wish on the leaderboard at least once. |
+| **Popular Kid** | One of your wishes has received more than 10 gifts. |
 | **Balancer** | Your gift maximally reduced the dispersion. |
-| **I made a game** | Created a gift that is a video game or interactive experience. |
+| **Game Giver** | Created a gift that is a video game or interactive experience. |
 
 ---
 
@@ -146,12 +146,13 @@ Displayed in a 3-column card grid below the leaderboard. Each card shows a Font 
 - `id` (PK)
 - `user_id` (FK -> `users.id`)
 - `text` (string / text — immutable after creation)
+- `description` (text, nullable — editable after creation to provide additional details)
 - `status` (string / enum: `active`, `hidden`, `disabled`, default: `active`)
 - `fulfillments_count` (integer counter cache, default: `0`)
 - `last_fulfilled_at` (datetime, nullable)
 - `created_at`, `updated_at`
 
-### `wish_bookmarks` (User's Favorite Wishes to Work On)
+### `wish_favorites` (User's Favorite Wishes to Work On)
 - `id` (PK)
 - `user_id` (FK -> `users.id`)
 - `wish_id` (FK -> `wishes.id`)

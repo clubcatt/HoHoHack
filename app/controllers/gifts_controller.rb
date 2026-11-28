@@ -4,6 +4,13 @@ class GiftsController < ApplicationController
 
   def index
     scope = Gift.includes(:user, :gift_likes, gift_wishes: { wish: :user }, screenshots_attachments: :blob)
+    @sort = params[:sort].presence || "newest"
+
+    if @sort == "my-gifts" && logged_in?
+      scope = scope.where(user_id: current_user.id)
+    else
+      scope = scope.published
+    end
 
     if params[:wish_id].present?
       @filtered_wish = Wish.find_by(id: params[:wish_id])
@@ -14,7 +21,6 @@ class GiftsController < ApplicationController
       scope = scope.joins(:user).where(users: { handle: params[:user] })
     end
 
-    @sort = params[:sort].presence || "newest"
     @gifts = case @sort
              when "popular"
                scope.order(likes_count: :desc, created_at: :desc)
@@ -27,6 +33,10 @@ class GiftsController < ApplicationController
 
   def show
     @gift = Gift.includes(:user, gift_wishes: { wish: :user }, screenshots_attachments: :blob).find(params[:id])
+    if @gift.draft? && (!logged_in? || @gift.user_id != current_user.id)
+      redirect_to gifts_path, alert: "That gift is currently a draft."
+      return
+    end
     @is_liked = logged_in? && current_user.gift_likes.exists?(gift_id: @gift.id)
   end
 
@@ -38,10 +48,11 @@ class GiftsController < ApplicationController
 
   def create
     @gift = current_user.gifts.build(gift_params)
+    @gift.status = params[:commit_action] == "draft" ? "draft" : "published"
     selected_ids = Array(params[:wish_ids]).map(&:to_i).uniq
     wish_notes = params[:wish_notes] || {}
 
-    if selected_ids.empty?
+    if @gift.published? && selected_ids.empty?
       @gift.errors.add(:base, "Please select at least one wish that this gift fulfills.")
       @preselected_wish_ids = Set.new
       load_selectable_wishes
@@ -65,18 +76,21 @@ class GiftsController < ApplicationController
         )
       end
 
-      dispersion_after = Wish.dispersion
-      targeted_min = (selected_ids & min_wish_ids_before).any?
-      dispersion_reduced = dispersion_after < dispersion_before || (dispersion_after == 0.0 && targeted_min)
+      if @gift.published?
+        dispersion_after = Wish.dispersion
+        targeted_min = (selected_ids & min_wish_ids_before).any?
+        dispersion_reduced = dispersion_after < dispersion_before || (dispersion_after == 0.0 && targeted_min)
 
-      AchievementEvaluator.evaluate_after_gift!(
-        @gift,
-        targeted_min_wish: targeted_min,
-        dispersion_reduced: dispersion_reduced
-      )
-      DiscordRoleSyncService.sync_user!(current_user)
-
-      redirect_to gift_path(@gift), notice: "Gift submitted! Thank you for spreading holiday cheer."
+        AchievementEvaluator.evaluate_after_gift!(
+          @gift,
+          targeted_min_wish: targeted_min,
+          dispersion_reduced: dispersion_reduced
+        )
+        DiscordRoleSyncService.sync_user!(current_user)
+        redirect_to gift_path(@gift), notice: "Gift submitted! Thank you for spreading holiday cheer."
+      else
+        redirect_to gift_path(@gift), notice: "Gift saved as a draft."
+      end
     else
       @preselected_wish_ids = selected_ids.to_set
       load_selectable_wishes
@@ -91,10 +105,11 @@ class GiftsController < ApplicationController
   end
 
   def update
+    target_status = params[:commit_action] == "draft" ? "draft" : "published"
     selected_ids = Array(params[:wish_ids]).map(&:to_i).uniq
     wish_notes = params[:wish_notes] || {}
 
-    if selected_ids.empty?
+    if target_status == "published" && selected_ids.empty?
       @gift.errors.add(:base, "Please select at least one wish that this gift fulfills.")
       @preselected_wish_ids = Set.new
       @existing_wish_notes = {}
@@ -103,19 +118,25 @@ class GiftsController < ApplicationController
       return
     end
 
-    if @gift.update(gift_params)
-      # Sync associated wishes and their notes
+    @gift.assign_attributes(gift_params)
+    @gift.status = target_status
+
+    if @gift.save
       @gift.gift_wishes.where.not(wish_id: selected_ids).destroy_all
       selected_ids.each do |wid|
         gw = @gift.gift_wishes.find_or_initialize_by(wish_id: wid)
         gw.notes = wish_notes[wid.to_s].presence
         gw.save!
       end
+      @gift.wishes.reload.find_each(&:recalculate_fulfillments!)
 
-      AchievementEvaluator.evaluate_after_gift!(@gift)
-      DiscordRoleSyncService.sync_user!(current_user)
-
-      redirect_to gift_path(@gift), notice: "Gift updated!"
+      if @gift.published?
+        AchievementEvaluator.evaluate_after_gift!(@gift)
+        DiscordRoleSyncService.sync_user!(current_user)
+        redirect_to gift_path(@gift), notice: "Gift published and updated!"
+      else
+        redirect_to gift_path(@gift), notice: "Draft updated!"
+      end
     else
       @preselected_wish_ids = selected_ids.to_set
       @existing_wish_notes = wish_notes.transform_keys(&:to_i)
@@ -150,12 +171,12 @@ class GiftsController < ApplicationController
 
   def load_selectable_wishes
     @wishes = Wish.active.includes(:user).order(fulfillments_count: :asc, id: :asc)
-    @bookmarked_wish_ids = current_user.wish_bookmarks.pluck(:wish_id).to_set
+    @favorited_wish_ids = current_user.wish_favorites.pluck(:wish_id).to_set
     @min_fulfillment = @wishes.minimum(:fulfillments_count) || 0
   end
 
   def gift_params
-    permitted = params.require(:gift).permit(:title, :external_url, :notes, :is_game, screenshots: [])
+    permitted = params.require(:gift).permit(:title, :external_url, :notes, :is_game, :wrap_color, :ribbon_color, :primary_screenshot_index, screenshots: [])
     permitted.delete(:screenshots) if permitted[:screenshots].blank? || permitted[:screenshots].all?(&:blank?)
     permitted
   end

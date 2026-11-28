@@ -6,7 +6,7 @@ class Wish < ApplicationRecord
   belongs_to :user
   has_many :gift_wishes, dependent: :destroy
   has_many :gifts, through: :gift_wishes
-  has_many :wish_bookmarks, dependent: :destroy
+  has_many :wish_favorites, dependent: :destroy
 
   validates :text, presence: true, length: { maximum: 280 }
   validates :status, inclusion: { in: STATUSES }
@@ -30,9 +30,10 @@ class Wish < ApplicationRecord
   end
 
   def recalculate_fulfillments!
+    published_wishes = gift_wishes.joins(:gift).where(gifts: { status: "published" })
     update_columns(
-      fulfillments_count: gift_wishes.count,
-      last_fulfilled_at: gift_wishes.maximum(:created_at)
+      fulfillments_count: published_wishes.count,
+      last_fulfilled_at: published_wishes.maximum(:created_at)
     )
   end
 

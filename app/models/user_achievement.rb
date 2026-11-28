@@ -2,8 +2,8 @@ class UserAchievement < ApplicationRecord
   DEFINITIONS = [
     {
       key: "early_giver",
-      name: "Early giver",
-      description: "First 10 people to submit an early gift."
+      name: "Early Giver",
+      description: "First 32 people to submit an early gift."
     },
     {
       key: "grand_giver",
@@ -12,7 +12,7 @@ class UserAchievement < ApplicationRecord
     },
     {
       key: "gift_giver",
-      name: "Gift giver",
+      name: "Gift Giver",
       description: "Submitted at least one gift."
     },
     {
@@ -22,12 +22,12 @@ class UserAchievement < ApplicationRecord
     },
     {
       key: "joy_spreader",
-      name: "Joy spreader",
+      name: "Joy Spreader",
       description: "Fulfilled every wish on the leaderboard at least once."
     },
     {
       key: "popular_kid",
-      name: "Popular kid",
+      name: "Popular Kid",
       description: "One of your wishes has received more than 10 gifts."
     },
     {
@@ -37,7 +37,7 @@ class UserAchievement < ApplicationRecord
     },
     {
       key: "i_made_a_game",
-      name: "I made a game",
+      name: "Game Giver",
       description: "Created a gift that is a video game or interactive experience."
     }
   ].freeze

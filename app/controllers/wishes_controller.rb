@@ -1,6 +1,6 @@
 class WishesController < ApplicationController
   before_action :require_login!
-  before_action :set_own_wish, only: [:destroy]
+  before_action :set_own_wish, only: [:update, :destroy]
   before_action :require_admin_for_status!, only: [:update_status]
 
   def new
@@ -9,12 +9,20 @@ class WishesController < ApplicationController
   end
 
   def create
-    @wish = current_user.wishes.build(wish_params)
+    @wish = current_user.wishes.build(wish_create_params)
     if @wish.save
       redirect_to new_wish_path, notice: "Wish added to the communal wishlist!"
     else
       @my_wishes = current_user.wishes.order(created_at: :desc)
       render :new, status: :unprocessable_entity
+    end
+  end
+
+  def update
+    if @wish.update(wish_update_params)
+      redirect_to new_wish_path, notice: "Wish description updated."
+    else
+      redirect_to new_wish_path, alert: "Could not update wish description."
     end
   end
 
@@ -38,15 +46,15 @@ class WishesController < ApplicationController
     end
   end
 
-  def toggle_bookmark
+  def toggle_favorite
     wish = Wish.find(params[:id])
-    bookmark = current_user.wish_bookmarks.find_by(wish: wish)
-    if bookmark
-      bookmark.destroy!
-      msg = "Removed wish from your saved bookmarks."
+    favorite = current_user.wish_favorites.find_by(wish: wish)
+    if favorite
+      favorite.destroy!
+      msg = "Removed wish from your favorites."
     else
-      current_user.wish_bookmarks.create!(wish: wish)
-      msg = "Bookmarked wish to your personal wishlist!"
+      current_user.wish_favorites.create!(wish: wish)
+      msg = "Added wish to your favorites!"
     end
     redirect_back fallback_location: root_path, notice: msg
   end
@@ -63,7 +71,11 @@ class WishesController < ApplicationController
     redirect_back fallback_location: new_wish_path, alert: "Only admins can hide or disable wishes."
   end
 
-  def wish_params
+  def wish_create_params
     params.require(:wish).permit(:text)
+  end
+
+  def wish_update_params
+    params.require(:wish).permit(:description)
   end
 end

@@ -1,113 +1,415 @@
 <% existing_notes = defined?(@existing_wish_notes) && @existing_wish_notes ? @existing_wish_notes : {} %>
+<% current_wrap = @gift.wrap_color.presence || "crimson" %>
+<% current_ribbon = @gift.ribbon_color.presence || "gold" %>
+<% current_primary_idx = @gift.primary_screenshot_index.to_i %>
+<% has_screenshots = @gift.persisted? && @gift.screenshots.attached? %>
 
 <% if @gift.errors.any? %>
-  <div class="flash" style="border-color: var(--danger); color: var(--danger);">
+  <div class="flash" style="border-color: var(--danger); color: var(--danger); margin: 0 50px 1rem;">
     <%= @gift.errors.full_messages.to_sentence %>
   </div>
 <% end %>
 
 <%= form_with model: @gift, local: true, multipart: true do |f| %>
-  <div class="panel">
-    <div class="section-title" style="margin-bottom: 1rem;">1. Gift Details</div>
+  <div class="metal-plate-panel">
+    <% ["tl", "tc", "tr", "ml", "mr", "bl", "bc", "br"].each do |pos| %>
+      <span class="plate-bolt <%= pos %>"></span>
+    <% end %>
 
-    <div class="form-group">
-      <%= f.label :title, "Gift Title *", class: "form-label" %>
-      <%= f.text_field :title, class: "form-input", placeholder: "e.g., 7/8 Frostbite Boss Theme", required: true, maxlength: 140 %>
-    </div>
+    <h1 class="metal-plate-title"><%= @gift.persisted? ? "Edit Gift" : "Submit a Gift" %></h1>
 
-    <div class="form-group">
-      <%= f.label :external_url, "External Link (Optional)", class: "form-label" %>
-      <%= f.url_field :external_url, class: "form-input", placeholder: "https://itch.io/... or GitHub, SoundCloud, YouTube, Discord thread" %>
-      <div class="form-hint">Optional — leave blank if your screenshot or notes already contain the gift.</div>
-    </div>
+    <div class="plate-form-grid">
+      <div class="plate-form-row">
+        <%= f.label :title, "Title", class: "plate-row-label" %>
+        <div class="plate-row-field">
+          <%= f.text_field :title, class: "form-input", id: "gift-title-input", placeholder: "Winter cabin", required: true, maxlength: 140 %>
+        </div>
+      </div>
 
-    <div class="form-group">
-      <%= f.label :notes, "General Notes / Description (Optional)", class: "form-label" %>
-      <%= f.text_area :notes, class: "form-textarea", placeholder: "Share how you made it, controls, recipe instructions, or anything else..." %>
-    </div>
+      <div class="plate-form-row">
+        <%= f.label :external_url, "Link", class: "plate-row-label" %>
+        <div class="plate-row-field">
+          <%= f.url_field :external_url, class: "form-input", placeholder: "https://example.com" %>
+          <div class="form-hint">Optional — a link to itch.io, GitHub, a Discord post or thread, YouTube, SoundCloud, etc.</div>
+        </div>
+      </div>
 
-    <div class="form-group">
-      <%= f.label :screenshots, "Screenshots / Images * (1–3 images, max 5 MB each)", class: "form-label" %>
-      <%= f.file_field :screenshots, multiple: true, accept: "image/png,image/jpeg,image/gif,image/webp", class: "form-input", required: !@gift.screenshots.attached? %>
-      <% if @gift.persisted? && @gift.screenshots.attached? %>
-        <div class="form-hint">Currently attached: <%= @gift.screenshots.count %> image(s). Uploading new images will add to or replace them.</div>
-      <% end %>
-    </div>
+      <div class="plate-form-row">
+        <label class="plate-row-label" for="is-game-toggle">Is a video game</label>
+        <div class="plate-row-field" style="padding-top: 0.25rem;">
+          <%= f.hidden_field :is_game, value: @gift.is_game? ? "1" : "0", id: "is-game-hidden" %>
+          <button type="button"
+                  id="is-game-toggle"
+                  class="yesno-switch <%= 'checked' if @gift.is_game? %>"
+                  role="switch"
+                  aria-checked="<%= @gift.is_game? %>">
+            <span class="yesno-switch-thumb" id="is-game-thumb"><%= @gift.is_game? ? "Yes" : "No" %></span>
+          </button>
+          <div id="is-game-hint" class="game-achievement-hint" style="<%= 'display: none;' unless @gift.is_game? %>">
+            Marks this gift as a video game or interactive experience and unlocks the <strong>"Game Giver"</strong> achievement when submitted.
+          </div>
+        </div>
+      </div>
 
-    <div class="form-group" style="margin-bottom: 0;">
-      <label style="display: flex; align-items: center; gap: 0.55rem; font-size: 0.875rem; cursor: pointer;">
-        <%= f.check_box :is_game %>
-        <span>This submission is a video game or interactive experience.</span>
-      </label>
-    </div>
-  </div>
+      <div class="plate-form-row">
+        <%= f.label :screenshots, "Screenshots", class: "plate-row-label" %>
+        <div class="plate-row-field">
+          <%= f.hidden_field :primary_screenshot_index, value: current_primary_idx, id: "primary-screenshot-index" %>
+          <div class="screenshot-dropzone" id="screenshot-dropzone">
+            <%= f.file_field :screenshots, multiple: true, accept: "image/png,image/jpeg,image/gif,image/webp", class: "screenshot-file-input", id: "gift-screenshots-input", required: !has_screenshots %>
+            <div class="screenshot-dropzone-text" id="screenshot-dropzone-text">
+              Drop 1–3 images here, or click to open the file selector.<br>
+              Click a thumbnail to use as the preview for your gift card.
+            </div>
+            <div class="screenshot-previews" id="screenshot-previews">
+              <% if has_screenshots %>
+                <% @gift.screenshots.each_with_index do |shot, idx| %>
+                  <%= image_tag url_for(shot), class: "screenshot-preview-thumb #{'selected' if idx == current_primary_idx}", data: { idx: idx }, alt: "Screenshot" %>
+                <% end %>
+              <% end %>
+            </div>
+          </div>
+        </div>
+      </div>
 
-  <div class="panel">
-    <div class="board-controls" style="margin-bottom: 0.75rem;">
-      <span class="section-title">2. Select Fulfilled Wishes *</span>
-      <div style="display: flex; gap: 0.35rem; flex-wrap: wrap;">
-        <button type="button" class="btn btn-sm wish-filter-btn active" data-filter="all">All (<%= @wishes.size %>)</button>
-        <button type="button" class="btn btn-sm wish-filter-btn" data-filter="bookmarked">
-          <i class="fa-solid fa-bookmark" style="color: var(--bar-low);"></i> Bookmarked (<%= @bookmarked_wish_ids.size %>)
-        </button>
-        <button type="button" class="btn btn-sm wish-filter-btn" data-filter="least">
-          Least Fulfilled / Balancer Target
-        </button>
-        <button type="button" class="btn btn-sm wish-filter-btn" data-filter="selected">
-          Selected
-        </button>
+      <div class="plate-form-row <%= 'visible' if has_screenshots %>" id="giftwrap-row" style="<%= 'display: none;' unless has_screenshots %>">
+        <label class="plate-row-label">Giftwrap</label>
+        <div class="plate-row-field">
+          <%= f.hidden_field :wrap_color, value: current_wrap, id: "wrap-color-input" %>
+          <%= f.hidden_field :ribbon_color, value: current_ribbon, id: "ribbon-color-input" %>
+
+          <div class="giftwrap-preview-pair">
+            <div>
+              <div class="giftwrap-preview-label">Wrapped</div>
+              <div class="gift-tile" style="pointer-events: none;">
+                <div class="gift-wrap-overlay"
+                     id="preview-wrap-overlay"
+                     data-wrap-color="<%= current_wrap %>"
+                     data-ribbon-color="<%= current_ribbon %>">
+                  <span class="gift-wrap-sparkle" style="top: 14%; left: 16%; font-size: 0.85rem; animation-delay: 0s;">✦</span>
+                  <span class="gift-wrap-sparkle" style="top: 20%; right: 15%; font-size: 0.7rem; animation-delay: 0.6s;">✧</span>
+                  <span class="gift-wrap-sparkle" style="bottom: 24%; left: 20%; font-size: 0.65rem; animation-delay: 1.2s;">✦</span>
+                  <div class="gift-wrap-tag">a gift for you
+from @<%= current_user.handle %></div>
+                </div>
+                <div class="gift-tile-overlay-bar">
+                  <span></span>
+                  <div class="gift-tile-reaction">
+                    <span class="discord-reaction-btn">
+                      <span>Ho Ho! 👍</span>
+                      <span class="discord-reaction-count">0</span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div class="giftwrap-preview-label">Unwrapped</div>
+              <div class="gift-tile" style="pointer-events: none;">
+                <span class="game-badge-overlay" id="preview-game-badge" style="<%= 'display: none;' unless @gift.is_game? %>">Game</span>
+                <% initial_preview_url = has_screenshots ? url_for(@gift.primary_screenshot) : "" %>
+                <img id="preview-unwrapped-img"
+                     src="<%= initial_preview_url %>"
+                     class="gift-tile-image"
+                     alt="">
+                <div class="gift-tile-gradient"></div>
+                <div class="gift-tile-overlay-bar">
+                  <span class="gift-tile-title" id="preview-card-title"><%= @gift.title.presence || "Gift title" %></span>
+                  <div class="gift-tile-reaction">
+                    <span class="discord-reaction-btn">
+                      <span>Ho Ho! 👍</span>
+                      <span class="discord-reaction-count">0</span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="giftwrap-controls-below">
+            <div class="giftwrap-swatch-row">
+              <span class="giftwrap-swatch-label">Wrap</span>
+              <% Gift::WRAP_COLORS.each do |wc| %>
+                <button type="button"
+                        class="wrap-swatch-btn <%= 'active' if current_wrap == wc[:key] %>"
+                        data-color="<%= wc[:key] %>"
+                        title="<%= wc[:label] %>"
+                        aria-label="<%= wc[:label] %> wrap"></button>
+              <% end %>
+            </div>
+            <div class="giftwrap-swatch-row">
+              <span class="giftwrap-swatch-label">Ribbon</span>
+              <% Gift::RIBBON_COLORS.each do |rc| %>
+                <button type="button"
+                        class="ribbon-swatch-btn <%= 'active' if current_ribbon == rc[:key] %>"
+                        data-color="<%= rc[:key] %>"
+                        title="<%= rc[:label] %>"
+                        aria-label="<%= rc[:label] %> ribbon"></button>
+              <% end %>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="plate-form-row">
+        <%= f.label :notes, "Notes", class: "plate-row-label" %>
+        <div class="plate-row-field">
+          <%= f.text_area :notes, class: "form-textarea", placeholder: "Add notes or description..." %>
+        </div>
+      </div>
+
+      <div class="plate-form-row">
+        <label class="plate-row-label">Fulfilled Wishes</label>
+        <div class="plate-row-field">
+          <div style="display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.65rem;">
+            <input type="text" id="wish-search" class="form-input" placeholder="Search wishes..." style="flex: 1;">
+            <button type="button" class="btn btn-sm wish-filter-btn" id="favorites-filter-btn">
+              <i class="fa-solid fa-heart" style="color: var(--cherry-red);"></i> Favorites (<%= @favorited_wish_ids.size %>)
+            </button>
+          </div>
+
+          <div id="wish-picker-list" class="wish-picker-unified-list">
+            <% @wishes.each_with_index do |wish, idx| %>
+              <% is_checked = @preselected_wish_ids.include?(wish.id) %>
+              <% is_favorited = @favorited_wish_ids.include?(wish.id) %>
+              <div class="wish-picker-item <%= 'selected' if is_checked %>"
+                   data-orig-index="<%= idx %>"
+                   data-favorites="<%= is_favorited %>"
+                   data-search="<%= "#{wish.text} @#{wish.user.handle}".downcase %>">
+                <label class="wish-picker-label">
+                  <input type="checkbox"
+                         name="wish_ids[]"
+                         value="<%= wish.id %>"
+                         class="wish-checkbox"
+                         <%= "checked" if is_checked %>>
+                  <span style="flex: 1;">
+                    <strong><%= wish.text %></strong>
+                    <span class="wish-author">@<%= wish.user.handle %></span>
+                  </span>
+                  <% if is_favorited %>
+                    <i class="fa-solid fa-heart" style="color: var(--cherry-red); font-size: 0.8rem;" title="Favorite"></i>
+                  <% end %>
+                  <span class="badge"><%= wish.fulfillments_count %> <%= "gift".pluralize(wish.fulfillments_count) %></span>
+                </label>
+                <div class="wish-picker-note">
+                  <input type="text"
+                         name="wish_notes[<%= wish.id %>]"
+                         value="<%= existing_notes[wish.id] %>"
+                         class="form-input"
+                         placeholder="Optional note on how this wish was fulfilled...">
+                </div>
+              </div>
+            <% end %>
+          </div>
+        </div>
       </div>
     </div>
 
-    <div class="form-group">
-      <input type="text" id="wish-search" class="form-input" placeholder="Search wishes by keyword or @author...">
+    <div class="form-hint" style="margin-top: 1rem; text-align: right;">
+      <em>Gifts can be edited after they are submitted.</em>
     </div>
 
-    <div id="wish-picker-list">
-      <% @wishes.each do |wish| %>
-        <% is_checked = @preselected_wish_ids.include?(wish.id) %>
-        <% is_bookmarked = @bookmarked_wish_ids.include?(wish.id) %>
-        <% is_least = wish.fulfillments_count == @min_fulfillment %>
-        <div class="wish-picker-item <%= 'selected' if is_checked %>"
-             data-bookmarked="<%= is_bookmarked %>"
-             data-least="<%= is_least %>"
-             data-search="<%= "#{wish.text} @#{wish.user.handle}".downcase %>">
-          <label class="wish-picker-label">
-            <input type="checkbox"
-                   name="wish_ids[]"
-                   value="<%= wish.id %>"
-                   class="wish-checkbox"
-                   <%= "checked" if is_checked %>>
-            <span style="flex: 1;">
-              <% if is_bookmarked %>
-                <i class="fa-solid fa-bookmark" style="color: var(--bar-low); margin-right: 0.25rem;" title="Bookmarked"></i>
-              <% end %>
-              <strong><%= wish.text %></strong>
-              <span class="wish-author">@<%= wish.user.handle %></span>
-            </span>
-            <span class="badge"><%= wish.fulfillments_count %> <%= "gift".pluralize(wish.fulfillments_count) %></span>
-          </label>
-          <div class="wish-picker-note">
-            <input type="text"
-                   name="wish_notes[<%= wish.id %>]"
-                   value="<%= existing_notes[wish.id] %>"
-                   class="form-input"
-                   placeholder="Optional note: how did your gift incorporate this wish?">
-          </div>
-        </div>
-      <% end %>
+    <div class="metal-plate-actions">
+      <button type="submit" name="commit_action" value="draft" class="silver-slate-btn draft-btn" formnovalidate>
+        Save as Draft
+      </button>
+      <button type="submit" name="commit_action" value="publish" class="silver-slate-btn">
+        Submit Gift
+      </button>
     </div>
-  </div>
-
-  <div style="display: flex; gap: 0.75rem;">
-    <%= f.submit(@gift.persisted? ? "Save Gift Changes" : "Submit Gift", class: "btn btn-primary") %>
-    <%= link_to "Cancel", gifts_path, class: "btn" %>
   </div>
 <% end %>
 
 <script>
   (function() {
+    var titleInput = document.getElementById("gift-title-input");
+    var previewCardTitle = document.getElementById("preview-card-title");
+    if (titleInput && previewCardTitle) {
+      titleInput.addEventListener("input", function() {
+        previewCardTitle.textContent = titleInput.value.trim() || "Gift title";
+      });
+    }
+
+    var wrapInput = document.getElementById("wrap-color-input");
+    var ribbonInput = document.getElementById("ribbon-color-input");
+    var previewWrapOverlay = document.getElementById("preview-wrap-overlay");
+
+    var wrapBtns = document.querySelectorAll(".wrap-swatch-btn");
+    wrapBtns.forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        var color = btn.getAttribute("data-color");
+        wrapInput.value = color;
+        previewWrapOverlay.setAttribute("data-wrap-color", color);
+        wrapBtns.forEach(function(b) { b.classList.remove("active"); });
+        btn.classList.add("active");
+      });
+    });
+
+    var ribbonBtns = document.querySelectorAll(".ribbon-swatch-btn");
+    ribbonBtns.forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        var color = btn.getAttribute("data-color");
+        ribbonInput.value = color;
+        previewWrapOverlay.setAttribute("data-ribbon-color", color);
+        ribbonBtns.forEach(function(b) { b.classList.remove("active"); });
+        btn.classList.add("active");
+      });
+    });
+
+    var fileInput = document.getElementById("gift-screenshots-input");
+    var dropzone = document.getElementById("screenshot-dropzone");
+    var previews = document.getElementById("screenshot-previews");
+    var primaryIdxInput = document.getElementById("primary-screenshot-index");
+    var previewImg = document.getElementById("preview-unwrapped-img");
+    var giftwrapRow = document.getElementById("giftwrap-row");
+
+    function selectThumbnail(thumbEl, idx) {
+      primaryIdxInput.value = idx;
+      previews.querySelectorAll(".screenshot-preview-thumb").forEach(function(t) {
+        t.classList.remove("selected");
+      });
+      thumbEl.classList.add("selected");
+      if (previewImg) {
+        previewImg.src = thumbEl.src;
+      }
+    }
+
+    function renderSelectedFiles(fileList) {
+      var files = Array.from(fileList || []).filter(function(f) {
+        return f.type && f.type.indexOf("image/") === 0;
+      }).slice(0, 3);
+
+      if (files.length === 0) return;
+
+      previews.innerHTML = "";
+      primaryIdxInput.value = "0";
+      if (giftwrapRow) {
+        giftwrapRow.style.display = "";
+        requestAnimationFrame(function() {
+          giftwrapRow.classList.add("visible");
+        });
+      }
+
+      files.forEach(function(file, idx) {
+        var reader = new FileReader();
+        reader.onload = function(e) {
+          var img = document.createElement("img");
+          img.src = e.target.result;
+          img.className = "screenshot-preview-thumb" + (idx === 0 ? " selected" : "");
+          img.setAttribute("data-idx", idx);
+          img.alt = file.name;
+          img.addEventListener("click", function(ev) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            selectThumbnail(img, idx);
+          });
+          previews.appendChild(img);
+          if (idx === 0) {
+            selectThumbnail(img, 0);
+          }
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    if (previews) {
+      previews.querySelectorAll(".screenshot-preview-thumb").forEach(function(thumb) {
+        thumb.addEventListener("click", function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          selectThumbnail(thumb, parseInt(thumb.getAttribute("data-idx") || "0", 10));
+        });
+      });
+    }
+
+    if (fileInput && dropzone && previews) {
+      // Prevent default browser file-open navigation on dragover and drop
+      ["dragenter", "dragover", "dragleave", "drop"].forEach(function(evtName) {
+        dropzone.addEventListener(evtName, function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+        });
+      });
+
+      ["dragenter", "dragover"].forEach(function(evtName) {
+        dropzone.addEventListener(evtName, function() {
+          dropzone.classList.add("dragover");
+        });
+      });
+
+      ["dragleave", "drop"].forEach(function(evtName) {
+        dropzone.addEventListener(evtName, function() {
+          dropzone.classList.remove("dragover");
+        });
+      });
+
+      dropzone.addEventListener("drop", function(e) {
+        var dt = e.dataTransfer;
+        if (dt && dt.files && dt.files.length > 0) {
+          try {
+            fileInput.files = dt.files;
+          } catch (_err) {}
+          renderSelectedFiles(dt.files);
+        }
+      });
+
+      fileInput.addEventListener("change", function() {
+        renderSelectedFiles(fileInput.files);
+      });
+    }
+
+    var gameToggle = document.getElementById("is-game-toggle");
+    var gameHidden = document.getElementById("is-game-hidden");
+    var gameThumb = document.getElementById("is-game-thumb");
+    var gameHint = document.getElementById("is-game-hint");
+    var previewGameBadge = document.getElementById("preview-game-badge");
+
+    if (gameToggle) {
+      gameToggle.addEventListener("click", function() {
+        var isOn = gameHidden.value === "1";
+        var next = !isOn;
+        gameHidden.value = next ? "1" : "0";
+        gameToggle.classList.toggle("checked", next);
+        gameToggle.setAttribute("aria-checked", next ? "true" : "false");
+        gameThumb.textContent = next ? "Yes" : "No";
+        gameHint.style.display = next ? "" : "none";
+        if (previewGameBadge) {
+          previewGameBadge.style.display = next ? "" : "none";
+        }
+      });
+    }
+
+    var pickerList = document.getElementById("wish-picker-list");
     var checkboxes = document.querySelectorAll(".wish-checkbox");
+    var favoritesOnly = false;
+    var favBtn = document.getElementById("favorites-filter-btn");
+    var searchInput = document.getElementById("wish-search");
+    var items = Array.from(document.querySelectorAll(".wish-picker-item"));
+
+    function sortAndPinSelected() {
+      if (!pickerList) return;
+      items.sort(function(a, b) {
+        var aSel = a.classList.contains("selected") ? 0 : 1;
+        var bSel = b.classList.contains("selected") ? 0 : 1;
+        if (aSel !== bSel) return aSel - bSel;
+        return parseInt(a.getAttribute("data-orig-index"), 10) - parseInt(b.getAttribute("data-orig-index"), 10);
+      });
+      items.forEach(function(item) {
+        pickerList.appendChild(item);
+      });
+    }
+
+    function applyFilters() {
+      var q = (searchInput.value || "").toLowerCase().trim();
+      items.forEach(function(item) {
+        var isSelected = item.classList.contains("selected");
+        var matchesSearch = !q || item.getAttribute("data-search").indexOf(q) !== -1;
+        var matchesFav = !favoritesOnly || item.getAttribute("data-favorites") === "true" || isSelected;
+        item.style.display = (matchesSearch && matchesFav) ? "" : "none";
+      });
+    }
+
     checkboxes.forEach(function(cb) {
       cb.addEventListener("change", function() {
         var item = cb.closest(".wish-picker-item");
@@ -116,39 +418,20 @@
         } else {
           item.classList.remove("selected");
         }
-      });
-    });
-
-    var currentFilter = "all";
-    var searchInput = document.getElementById("wish-search");
-    var filterBtns = document.querySelectorAll(".wish-filter-btn");
-    var items = document.querySelectorAll(".wish-picker-item");
-
-    function applyFilters() {
-      var q = (searchInput.value || "").toLowerCase().trim();
-      items.forEach(function(item) {
-        var matchesSearch = !q || item.getAttribute("data-search").indexOf(q) !== -1;
-        var matchesTab = true;
-        if (currentFilter === "bookmarked") {
-          matchesTab = item.getAttribute("data-bookmarked") === "true";
-        } else if (currentFilter === "least") {
-          matchesTab = item.getAttribute("data-least") === "true";
-        } else if (currentFilter === "selected") {
-          matchesTab = item.classList.contains("selected");
-        }
-        item.style.display = (matchesSearch && matchesTab) ? "" : "none";
-      });
-    }
-
-    filterBtns.forEach(function(btn) {
-      btn.addEventListener("click", function() {
-        filterBtns.forEach(function(b) { b.classList.remove("active"); });
-        btn.classList.add("active");
-        currentFilter = btn.getAttribute("data-filter");
+        sortAndPinSelected();
         applyFilters();
       });
     });
 
+    if (favBtn) {
+      favBtn.addEventListener("click", function() {
+        favoritesOnly = !favoritesOnly;
+        favBtn.classList.toggle("active", favoritesOnly);
+        applyFilters();
+      });
+    }
+
     searchInput.addEventListener("input", applyFilters);
+    sortAndPinSelected();
   })();
 </script>

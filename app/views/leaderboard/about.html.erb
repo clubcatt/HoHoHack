@@ -1,40 +1,80 @@
-<div class="panel about-prose">
-  <h1 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 0.75rem;">What is Ho Ho Hack?</h1>
-  <p style="margin-bottom: 1rem;">
-    Ho Ho Hack is a collaborative, communal holiday hackathon running from <strong>December 1st through December 25th</strong> (ending Christmas morning).
-    Instead of a traditional 1-to-1 secret santa where a single dropout leaves someone empty-handed, everyone puts their wishes into a giant communal wishlist and works together as elves in Santa's factory to fulfill them.
-  </p>
-
-  <h2 style="font-size: 1rem; font-weight: 600; margin-bottom: 0.5rem;">How It Works</h2>
-  <ul style="margin-left: 1.25rem; margin-bottom: 1.25rem; display: flex; flex-direction: column; gap: 0.45rem; font-size: 0.9rem;">
-    <li><strong>Submit Atomic Wishes:</strong> Put up to ~5 small, atomic wishes into the communal wishlist (open until the final 2 weeks of the event). Keep them bite-sized so people can easily build with them.</li>
-    <li><strong>Make Gifts for Any Wish (or Many Wishes!):</strong> At any time, grab any single wish—or combine multiple wishes from different people—and incorporate them into a gift. Then jump back into the grab bag and make another!</li>
-    <li><strong>Gifts Can Be Anything:</strong> Your gift does not have to be a video game. It can be music, pixel art, a shader, a recipe, a marching band show, skywriting—whatever your specialty or personal expression is. Smaller, lighter gifts mean more wishes get fulfilled.</li>
-    <li><strong>Keep Dispersion Low:</strong> Our collective goal is to maximize <strong>Total Gifts</strong> while keeping <strong>Dispersion</strong> (the standard deviation across wishes) as close to <code>0.00</code> as possible, ensuring every wish on the board gets made.</li>
-    <li><strong>Join or Step Out Anytime:</strong> Anyone can join mid-hackathon or take a break whenever they need.</li>
-  </ul>
-
-  <h2 style="font-size: 1rem; font-weight: 600; margin-bottom: 0.5rem;">Participation &amp; Discord</h2>
-  <p style="font-size: 0.9rem;">
-    To participate, you currently need a <strong>Discord account</strong> to sign in (if there is interest in other login options, let us know and we may expand this).
-    Community chat and discourse happen on the <strong>#allegro</strong> Discord server, and your account can optionally sync your earned Ho Ho Hack achievements directly to your Discord server profile as roles.
-  </p>
-</div>
-
-<section class="achievements-section" style="margin-top: 1.75rem;">
-  <div class="section-title">Achievements</div>
-  <div class="achievements-grid">
-    <% @achievements.each do |ach| %>
-      <div class="achievement-card">
-        <div class="achievement-header">
-          <i class="fa-solid fa-trophy achievement-icon"></i>
-          <span class="achievement-name"><%= ach[:name] %></span>
-        </div>
-        <p class="achievement-desc"><%= ach[:description] %></p>
-        <div class="achievement-holders">
-          <%= ach[:holders].any? ? ach[:holders].join(", ") : "—" %>
-        </div>
-      </div>
-    <% end %>
+<div class="about-page-wrap">
+  <div class="about-section">
+    <h1 class="about-heading">What is Ho Ho Hack?</h1>
+    <p class="about-p">
+      Ho Ho Hack is a collaborative, communal holiday hackathon running from <strong>December 1st through December 25th</strong> (ending Christmas morning).
+      Instead of a traditional 1-to-1 secret santa pairing, you put your wishes into a giant communal wishlist and we all work together as elves in Santa's factory to fulfill them.
+    </p>
   </div>
-</section>
+
+  <div class="about-golden-box">
+    <% ["tl", "tr", "bl", "br"].each do |pos| %>
+      <svg class="holly-corner <%= pos %>" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Ornate golden filigree corner scroll -->
+        <path d="M6 34 C6 14 14 6 34 6" stroke="#e5b842" stroke-width="2" stroke-linecap="round"/>
+        <!-- Left holly leaf -->
+        <path d="M12 14 C16 9 23 7 31 9 C27 13 28 17 24 19 C20 17 16 18 12 14 Z" fill="#15803d" stroke="#d4a024" stroke-width="1.2"/>
+        <!-- Lower holly leaf -->
+        <path d="M14 12 C9 16 7 23 9 31 C13 27 17 28 19 24 C17 20 18 16 14 12 Z" fill="#166534" stroke="#d4a024" stroke-width="1.2"/>
+        <!-- Holiday crimson berries with gold highlights -->
+        <circle cx="15" cy="15" r="3.6" fill="#dc2626" stroke="#fde047" stroke-width="0.9"/>
+        <circle cx="11.5" cy="11.5" r="3.2" fill="#b91c1c" stroke="#fde047" stroke-width="0.9"/>
+        <circle cx="16.5" cy="10.5" r="2.8" fill="#ef4444" stroke="#fde047" stroke-width="0.9"/>
+      </svg>
+    <% end %>
+    <h2 class="about-subheading golden">How It Works</h2>
+    <ul class="about-list primary-rules">
+      <li>
+        <strong class="golden-lead">Submit your wishes:</strong> Add up to 5 wishes. Keep them small and atomic so people can easily build with them. You don't have to add all 5 wishes, and you don't have to add all your wishes up front. (Wish submission ends two weeks before the event ends.)
+      </li>
+      <li>
+        <strong class="golden-lead">Make Gifts:</strong> At any time, grab any single wish, or combine multiple wishes from different people, and incorporate them into a gift. Submit your gift, and then jump back into the grab bag and make another!
+      </li>
+      <li>
+        <strong class="golden-lead">Keep dispersion low:</strong> Our collective goal is to maximize <strong class="cherry-text">Total Gifts</strong> while keeping <strong class="cherry-text">Dispersion</strong> (the standard deviation across wishes) as close to <code>0.00</code> as possible, ensuring every wish on the board gets made and everyone gets as close to the same amount of gifts as possible.
+      </li>
+    </ul>
+  </div>
+
+  <div class="about-section">
+    <h2 class="about-subheading">Participation &amp; Discord</h2>
+    <p class="about-p">
+      To participate, you currently need a <strong>Discord account</strong> to sign in (if there is interest in other login options, let me know (I am <%= link_to "@markoates", "https://discord.com/users/647809957827313674", target: "_blank", rel: "noopener", class: "about-link" %> on discord) and I may expand this).
+    </p>
+    <ul class="about-list">
+      <li>
+        <strong class="golden-lead">Join or step out anytime:</strong> You can join mid-hackathon or take a break whenever you need.
+      </li>
+      <li>
+        <strong class="golden-lead">Gifts can be anything, really:</strong> Your gift does not have to be a video game. It can be some pixel art you created, a shader on Shadertoy, some music you wrote, a photo of some food you cooked, skywriting, a marching band show, an interpretive dance, <i>whatever your specialty or personal expression is, aimed at spreading joy and fulfilling someone's wish.</i> Smaller, lighter gifts mean more wishes get fulfilled.
+        <p style="margin-top: 0.5rem;">
+          Now, because this is a game jam, you are <em>strongly encouraged</em> to create a game. If you do make a game, toggle the "Is a video game" option to "Yes" when submitting, and you will get the "Game Giver" achievement.
+        </p>
+      </li>
+      <li>
+        <strong class="golden-lead">Community &amp; chat:</strong> Community chat and discourse happen on the <strong>#allegro</strong> Discord server, and your account can optionally sync your earned Ho Ho Hack achievements directly to your Discord profile.
+      </li>
+    </ul>
+  </div>
+
+  <section class="about-section" style="margin-top: 2.5rem;">
+    <h2 class="about-heading">Achievements</h2>
+    <p class="about-p">
+      You can unlock achievements during the hackathon by submitting gifts, helping balance the wishlist dispersion, and spreading cheer across the board. You can also choose to display your earned achievements as roles on your <strong>#allegro</strong> Discord profile.
+    </p>
+    <div class="achievements-grid">
+      <% @achievements.each do |ach| %>
+        <div class="achievement-card">
+          <div class="achievement-header">
+            <i class="fa-solid fa-trophy achievement-icon"></i>
+            <span class="achievement-name"><%= ach[:name] %></span>
+          </div>
+          <p class="achievement-desc"><%= ach[:description] %></p>
+          <div class="achievement-holders">
+            <%= ach[:holders].any? ? ach[:holders].join(", ") : "—" %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  </section>
+</div>

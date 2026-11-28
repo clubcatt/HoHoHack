@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_28_022600) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_28_141000) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -69,6 +69,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_022600) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.boolean "is_game", default: false, null: false
+    t.string "status", default: "published", null: false
+    t.string "wrap_color", default: "crimson", null: false
+    t.integer "primary_screenshot_index", default: 0, null: false
+    t.string "ribbon_color", default: "gold", null: false
+    t.index ["status"], name: "index_gifts_on_status"
     t.index ["user_id"], name: "index_gifts_on_user_id"
   end
 
@@ -95,14 +100,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_022600) do
     t.index ["handle"], name: "index_users_on_handle"
   end
 
-  create_table "wish_bookmarks", force: :cascade do |t|
+  create_table "wish_favorites", force: :cascade do |t|
     t.integer "user_id", null: false
     t.integer "wish_id", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["user_id", "wish_id"], name: "index_wish_bookmarks_on_user_id_and_wish_id", unique: true
-    t.index ["user_id"], name: "index_wish_bookmarks_on_user_id"
-    t.index ["wish_id"], name: "index_wish_bookmarks_on_wish_id"
+    t.index ["user_id", "wish_id"], name: "index_wish_favorites_on_user_id_and_wish_id", unique: true
+    t.index ["user_id"], name: "index_wish_favorites_on_user_id"
+    t.index ["wish_id"], name: "index_wish_favorites_on_wish_id"
   end
 
   create_table "wishes", force: :cascade do |t|
@@ -113,6 +118,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_022600) do
     t.datetime "last_fulfilled_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.text "description"
     t.index ["status"], name: "index_wishes_on_status"
     t.index ["user_id"], name: "index_wishes_on_user_id"
   end
@@ -125,7 +131,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_022600) do
   add_foreign_key "gift_wishes", "wishes"
   add_foreign_key "gifts", "users"
   add_foreign_key "user_achievements", "users"
-  add_foreign_key "wish_bookmarks", "users"
-  add_foreign_key "wish_bookmarks", "wishes"
+  add_foreign_key "wish_favorites", "users"
+  add_foreign_key "wish_favorites", "wishes"
   add_foreign_key "wishes", "users"
 end

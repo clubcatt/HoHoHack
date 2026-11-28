@@ -26,7 +26,7 @@
       <option value="most-fulfilled-user" <%= "selected" if @sort_mode == "most-fulfilled-user" %>>Most fulfilled user (by their wishes)</option>
       <option value="least-fulfilled-user" <%= "selected" if @sort_mode == "least-fulfilled-user" %>>Least fulfilled user (by their wishes)</option>
       <% if logged_in? %>
-        <option value="bookmarked" <%= "selected" if @sort_mode == "bookmarked" %>>My bookmarked wishes (<%= @bookmarked_wish_ids.size %>)</option>
+        <option value="favorites" <%= "selected" if @sort_mode == "favorites" %>>My favorite wishes (<%= @favorited_wish_ids.size %>)</option>
       <% end %>
     </select>
   <% end %>
@@ -37,34 +37,35 @@
     <thead>
       <tr>
         <th>Wish</th>
+        <% if logged_in? %>
+          <th class="col-favorite" aria-label="Favorite"></th>
+        <% end %>
         <th class="col-progress">Fulfillment</th>
       </tr>
     </thead>
     <tbody>
       <% if @wishes.empty? %>
         <tr>
-          <td colspan="2" style="color: var(--text-muted); text-align: center; padding: 2rem;">
+          <td colspan="<%= logged_in? ? 3 : 2 %>" style="color: var(--text-muted); text-align: center; padding: 2rem;">
             No wishes match this filter yet.
           </td>
         </tr>
       <% else %>
-        <% max_ticks = 20 %>
+        <% max_ticks = 25 %>
         <% @wishes.each do |wish| %>
           <tr>
             <td>
-              <div class="wish-cell-inner">
-                <% if logged_in? %>
-                  <% is_bookmarked = @bookmarked_wish_ids.include?(wish.id) %>
-                  <%= button_to toggle_bookmark_wish_path(wish), method: :post, class: "bookmark-btn #{is_bookmarked ? 'bookmarked' : ''}", title: is_bookmarked ? "Remove bookmark" : "Bookmark wish to work on later" do %>
-                    <i class="<%= is_bookmarked ? 'fa-solid' : 'fa-regular' %> fa-bookmark"></i>
-                  <% end %>
-                <% end %>
-                <div>
-                  <%= link_to wish.text, gifts_path(wish_id: wish.id), class: "wish-title" %>
-                  <span class="wish-author">@<%= wish.user.handle %></span>
-                </div>
-              </div>
+              <%= link_to wish.text, gifts_path(wish_id: wish.id), class: "wish-title" %>
+              <span class="wish-author">@<%= wish.user.handle %></span>
             </td>
+            <% if logged_in? %>
+              <% is_favorited = @favorited_wish_ids.include?(wish.id) %>
+              <td class="col-favorite">
+                <%= button_to toggle_favorite_wish_path(wish), method: :post, class: "favorite-btn #{is_favorited ? 'favorited' : ''}", title: is_favorited ? "Remove from favorites" : "Add to favorites" do %>
+                  <i class="<%= is_favorited ? 'fa-solid' : 'fa-regular' %> fa-heart"></i>
+                <% end %>
+              </td>
+            <% end %>
             <td class="col-progress">
               <%= link_to gifts_path(wish_id: wish.id), class: "progress-wrap" do %>
                 <div class="bars">

@@ -4,10 +4,10 @@ Rails.application.routes.draw do
   root "leaderboard#index"
   get "/about", to: "leaderboard#about", as: :about
 
-  resources :wishes, only: [:new, :create, :destroy] do
+  resources :wishes, only: [:new, :create, :update, :destroy] do
     member do
       patch :update_status
-      post :toggle_bookmark
+      post :toggle_favorite
     end
   end
 

@@ -3,9 +3,9 @@ class LeaderboardController < ApplicationController
     @sort_mode = params[:sort].presence || "most-fulfilled"
     base_wishes = Wish.active.includes(:user).to_a
 
-    if @sort_mode == "bookmarked" && logged_in?
-      bookmarked_ids = current_user.wish_bookmarks.pluck(:wish_id)
-      base_wishes.select! { |w| bookmarked_ids.include?(w.id) }
+    if @sort_mode == "favorites" && logged_in?
+      favorited_ids = current_user.wish_favorites.pluck(:wish_id)
+      base_wishes.select! { |w| favorited_ids.include?(w.id) }
     end
 
     user_totals = Wish.active.group(:user_id).sum(:fulfillments_count)
@@ -19,16 +19,16 @@ class LeaderboardController < ApplicationController
                 base_wishes.sort_by { |w| [-user_totals.fetch(w.user_id, 0), w.user.handle, -w.fulfillments_count] }
               when "least-fulfilled-user"
                 base_wishes.sort_by { |w| [user_totals.fetch(w.user_id, 0), w.user.handle, w.fulfillments_count] }
-              else # "most-fulfilled" or "bookmarked"
+              else # "most-fulfilled" or "favorites"
                 base_wishes.sort_by { |w| [-w.fulfillments_count, w.id] }
               end
 
-    @total_gifts = GiftWish.joins(:wish).where(wishes: { status: "active" }).count
+    @total_gifts = GiftWish.joins(:wish, :gift).where(wishes: { status: "active" }, gifts: { status: "published" }).count
     @total_active_wishes = Wish.active.count
-    @total_gift_givers = Gift.distinct.count(:user_id)
+    @total_gift_givers = Gift.published.distinct.count(:user_id)
     @dispersion = Wish.dispersion
 
-    @bookmarked_wish_ids = logged_in? ? current_user.wish_bookmarks.pluck(:wish_id).to_set : Set.new
+    @favorited_wish_ids = logged_in? ? current_user.wish_favorites.pluck(:wish_id).to_set : Set.new
   end
 
   def about

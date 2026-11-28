@@ -18,20 +18,20 @@ class AchievementEvaluatorTest < ActiveSupport::TestCase
     assert_includes keys, "early_giver"
   end
 
-  test "caps early_giver at first 10 participants" do
-    10.times do |i|
+  test "caps early_giver at first 32 participants" do
+    32.times do |i|
       u = User.create!(discord_id: "early_#{i}", handle: "early_#{i}")
       gift = create_gift_for(u, [@wish1])
       AchievementEvaluator.evaluate_after_gift!(gift)
     end
 
-    assert_equal 10, UserAchievement.where(achievement_key: "early_giver").count
+    assert_equal 32, UserAchievement.where(achievement_key: "early_giver").count
 
-    eleventh = User.create!(discord_id: "early_11", handle: "early_11")
-    gift11 = create_gift_for(eleventh, [@wish1])
-    AchievementEvaluator.evaluate_after_gift!(gift11)
+    thirty_third = User.create!(discord_id: "early_33", handle: "early_33")
+    gift33 = create_gift_for(thirty_third, [@wish1])
+    AchievementEvaluator.evaluate_after_gift!(gift33)
 
-    keys = eleventh.user_achievements.pluck(:achievement_key)
+    keys = thirty_third.user_achievements.pluck(:achievement_key)
     assert_includes keys, "gift_giver"
     assert_not_includes keys, "early_giver"
   end

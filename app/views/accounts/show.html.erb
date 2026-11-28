@@ -20,66 +20,31 @@
   <%= button_to "Sign out", logout_path, method: :delete, class: "btn btn-sm btn-danger" %>
 </div>
 
-<div class="panel">
-  <div class="section-title" style="margin-bottom: 0.75rem;">Discord Role &amp; Badge Preferences (#allegro server)</div>
-  <%= form_with model: @user, url: account_path, method: :patch, local: true do |f| %>
-    <label style="display: flex; align-items: center; gap: 0.65rem; font-size: 0.875rem; cursor: pointer; margin-bottom: 0.85rem;">
-      <%= f.check_box :discord_roles_opt_in %>
-      <span>Sync my earned Ho Ho Hack achievement badges as Server Roles on my <strong>#allegro</strong> Discord profile</span>
-    </label>
-    <div class="form-hint" style="margin-bottom: 0.85rem;">
-      Unchecking this option immediately removes any granted Ho Ho Hack achievement roles from your Discord profile.
-    </div>
-    <%= f.submit "Save Preferences", class: "btn btn-sm btn-primary" %>
-  <% end %>
+<% earned_achievements = UserAchievement::DEFINITIONS.select { |defn| @earned_keys.include?(defn[:key]) } %>
+<div class="board-controls">
+  <span class="section-title">Achievements</span>
 </div>
 
-<div class="board-controls">
-  <span class="section-title">My Bookmarked Wishes to Work On (<%= @bookmarked_wishes.size %>)</span>
-  <% if @bookmarked_wishes.any? %>
-    <%= link_to "Create Gift for All Bookmarked", new_gift_path(wish_ids: @bookmarked_wishes.map(&:id)), class: "btn btn-sm btn-primary" %>
-  <% end %>
-</div>
-
-<section class="board">
-  <table>
-    <thead>
-      <tr>
-        <th>Wish</th>
-        <th>Gifts</th>
-        <th style="text-align: right;">Actions</th>
-      </tr>
-    </thead>
-    <tbody>
-      <% if @bookmarked_wishes.empty? %>
-        <tr>
-          <td colspan="3" style="text-align: center; color: var(--text-muted); padding: 1.5rem;">
-            You haven't bookmarked any wishes yet. Click the bookmark icon next to any wish on the communal wishlist!
-          </td>
-        </tr>
-      <% else %>
-        <% @bookmarked_wishes.each do |wish| %>
-          <tr>
-            <td>
-              <span class="wish-title"><%= wish.text %></span>
-              <span class="wish-author">@<%= wish.user.handle %></span>
-            </td>
-            <td style="font-variant-numeric: tabular-nums;"><%= wish.fulfillments_count %></td>
-            <td style="text-align: right;">
-              <div style="display: inline-flex; gap: 0.4rem;">
-                <%= link_to "Fulfill in Gift", new_gift_path(wish_ids: [wish.id]), class: "btn btn-sm btn-primary" %>
-                <%= button_to "Remove", toggle_bookmark_wish_path(wish), method: :post, class: "btn btn-sm" %>
-              </div>
-            </td>
-          </tr>
-        <% end %>
-      <% end %>
-    </tbody>
-  </table>
-</section>
+<% if earned_achievements.empty? %>
+  <div class="panel" style="text-align: center; color: var(--text-muted); padding: 1.5rem; margin-bottom: 2rem;">
+    You haven't unlocked any achievements yet.
+  </div>
+<% else %>
+  <div class="achievements-grid" style="margin-bottom: 2rem;">
+    <% earned_achievements.each do |defn| %>
+      <div class="achievement-card gold-shiny">
+        <div class="achievement-header">
+          <i class="fa-solid fa-trophy achievement-icon"></i>
+          <span class="achievement-name"><%= defn[:name] %></span>
+        </div>
+        <p class="achievement-desc"><%= defn[:description] %></p>
+      </div>
+    <% end %>
+  </div>
+<% end %>
 
 <div class="board-controls">
-  <span class="section-title">My Submitted Gifts (<%= @my_gifts.size %>)</span>
+  <span class="section-title">Gifts I submitted</span>
   <%= link_to "+ Submit a Gift", new_gift_path, class: "btn btn-sm" %>
 </div>
 
@@ -103,7 +68,12 @@
       <% else %>
         <% @my_gifts.each do |gift| %>
           <tr>
-            <td style="font-weight: 500;"><%= gift.title %></td>
+            <td style="font-weight: 500;">
+              <%= link_to gift.title, gift_path(gift) %>
+              <% if gift.draft? %>
+                <span class="badge" style="color: #fbbf24; margin-left: 0.35rem;">Draft</span>
+              <% end %>
+            </td>
             <td><%= gift.gift_wishes.size %></td>
             <td style="font-variant-numeric: tabular-nums;"><%= gift.likes_count %></td>
             <td style="text-align: right;">
@@ -117,21 +87,63 @@
 </section>
 
 <div class="board-controls">
-  <span class="section-title">My Earned Achievements (<%= @earned_keys.size %> / <%= UserAchievement::DEFINITIONS.size %>)</span>
+  <span class="section-title">Favorite Wishes</span>
+  <% if @favorited_wishes.any? %>
+    <%= link_to "Create Gift for All Favorites", new_gift_path(wish_ids: @favorited_wishes.map(&:id)), class: "btn btn-sm" %>
+  <% end %>
 </div>
 
-<div class="achievements-grid">
-  <% UserAchievement::DEFINITIONS.each do |defn| %>
-    <% earned = @earned_keys.include?(defn[:key]) %>
-    <div class="achievement-card" style="<%= 'opacity: 0.45;' unless earned %>">
-      <div class="achievement-header">
-        <i class="fa-solid fa-trophy achievement-icon"></i>
-        <span class="achievement-name"><%= defn[:name] %></span>
-      </div>
-      <p class="achievement-desc"><%= defn[:description] %></p>
-      <div class="achievement-holders">
-        <%= earned ? "Unlocked" : "Locked" %>
-      </div>
+<section class="board">
+  <table>
+    <thead>
+      <tr>
+        <th>Wish</th>
+        <th>Gifts</th>
+        <th style="text-align: right;">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% if @favorited_wishes.empty? %>
+        <tr>
+          <td colspan="3" style="text-align: center; color: var(--text-muted); padding: 1.5rem;">
+            You haven't favorited any wishes yet. Click the heart icon next to any wish on the communal wishlist!
+          </td>
+        </tr>
+      <% else %>
+        <% @favorited_wishes.each do |wish| %>
+          <tr>
+            <td>
+              <span class="wish-title"><%= wish.text %></span>
+              <span class="wish-author">@<%= wish.user.handle %></span>
+            </td>
+            <td style="font-variant-numeric: tabular-nums;"><%= wish.fulfillments_count %></td>
+            <td style="text-align: right;">
+              <div style="display: inline-flex; gap: 0.4rem;">
+                <%= link_to "Fulfill in Gift", new_gift_path(wish_ids: [wish.id]), class: "btn btn-sm btn-primary" %>
+                <%= button_to "Remove", toggle_favorite_wish_path(wish), method: :post, class: "btn btn-sm" %>
+              </div>
+            </td>
+          </tr>
+        <% end %>
+      <% end %>
+    </tbody>
+  </table>
+</section>
+
+<div class="board-controls">
+  <span class="section-title">Settings</span>
+</div>
+
+<div class="panel">
+  <div class="section-title" style="margin-bottom: 0.75rem;">Discord Badge Preferences</div>
+  <%= form_with model: @user, url: account_path, method: :patch, local: true do |f| %>
+    <label style="display: flex; align-items: center; gap: 0.65rem; font-size: 0.875rem; cursor: pointer; margin-bottom: 0.65rem;">
+      <%= f.check_box :discord_roles_opt_in %>
+      <span>Sync my Ho Ho Hack achievements as badges on my <strong>#allegro</strong> Discord profile</span>
+    </label>
+    <div class="form-hint" style="margin-bottom: 0.9rem; line-height: 1.5;">
+      When enabled, any achievements you earn during Ho Ho Hack are automatically added to your profile on the <strong>#allegro</strong> Discord server. If you uncheck this option and click <strong>Save Preferences</strong>, any Ho Ho Hack badges currently on your Discord profile will be removed (your achievements will still remain unlocked here on your Ho Ho Hack account).
     </div>
+    <%= f.submit "Save Preferences", class: "btn btn-sm btn-primary" %>
   <% end %>
 </div>

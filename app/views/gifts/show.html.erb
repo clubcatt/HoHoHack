@@ -12,6 +12,9 @@
       <div class="gift-meta">
         Crafted by <%= link_to "@#{@gift.user.handle}", gifts_path(user: @gift.user.handle), style: "text-decoration: underline;" %>
         &bull; <%= @gift.created_at.strftime("%b %-d, %Y") %>
+        <% if @gift.draft? %>
+          &bull; <span class="badge" style="color: #fbbf24;">Draft</span>
+        <% end %>
         <% if @gift.is_game? %>
           &bull; <span class="badge">Video Game / Interactive</span>
         <% end %>
@@ -25,13 +28,14 @@
   </div>
 
   <% if @gift.screenshots.attached? %>
-    <%= link_to url_for(@gift.screenshots.first), target: "_blank", rel: "noopener" do %>
-      <%= image_tag url_for(@gift.screenshots.first), class: "gift-hero-image", alt: @gift.title %>
+    <%= link_to url_for(@gift.primary_screenshot), target: "_blank", rel: "noopener" do %>
+      <%= image_tag url_for(@gift.primary_screenshot), class: "gift-hero-image", alt: @gift.title %>
     <% end %>
 
     <% if @gift.screenshots.count > 1 %>
       <div class="gift-screenshots">
-        <% @gift.screenshots.drop(1).each do |shot| %>
+        <% @gift.screenshots.each do |shot| %>
+          <% next if shot == @gift.primary_screenshot %>
           <%= link_to url_for(shot), target: "_blank", rel: "noopener" do %>
             <%= image_tag url_for(shot), class: "gift-screenshot", alt: @gift.title %>
           <% end %>

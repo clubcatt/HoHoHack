@@ -5,7 +5,7 @@ class AccountsController < ApplicationController
     @user = current_user
     @my_wishes = @user.wishes.order(created_at: :desc)
     @my_gifts = @user.gifts.includes(gift_wishes: :wish).order(created_at: :desc)
-    @bookmarked_wishes = @user.bookmarked_wishes.includes(:user).order(fulfillments_count: :asc)
+    @favorited_wishes = @user.favorited_wishes.includes(:user).order(fulfillments_count: :asc)
     @earned_keys = @user.user_achievements.pluck(:achievement_key).to_set
     @total_likes_received = @user.gifts.sum(:likes_count)
   end

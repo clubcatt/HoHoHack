@@ -1,4 +1,4 @@
-class WishBookmark < ApplicationRecord
+class WishFavorite < ApplicationRecord
   belongs_to :user
   belongs_to :wish
 
