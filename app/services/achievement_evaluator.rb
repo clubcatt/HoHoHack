@@ -10,9 +10,9 @@ class AchievementEvaluator
       UserAchievement.award!(giver, "gift_giver")
     end
 
-    # 2. Early Giver: First 32 people to submit an early gift
+    # 2. Early Giver: First 10 people to submit an early gift
     early_giver_count = UserAchievement.where(achievement_key: "early_giver").count
-    if early_giver_count < 32 && published_gifts.exists?
+    if early_giver_count < 10 && published_gifts.exists?
       UserAchievement.award!(giver, "early_giver")
     end
 

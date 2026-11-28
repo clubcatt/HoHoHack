@@ -65,7 +65,7 @@ Displayed in a 3-column card grid below the leaderboard. Each card shows a Font 
 
 | Achievement Title | Criteria / Description |
 | :--- | :--- |
-| **Early Giver** | First 32 people to submit an early gift. |
+| **Early Giver** | First 10 people to submit an early gift. |
 | **Dreamer** | Submitted a wish to the communal wishlist that became locked in. |
 | **Gift Giver** | Submitted at least one gift. |
 | **Gift Manufacturer** | Submitted at least 10 gifts. |

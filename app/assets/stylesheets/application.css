@@ -426,8 +426,22 @@ tr:last-child td {
   opacity: 1;
 }
 
+.wish-title,
+.gift-title,
+.gift-tile-title,
+.garamond-title,
+#gift-title-input,
+#modal-wish-text,
+.wish-picker-label strong {
+  font-family: "EB Garamond", Georgia, serif;
+}
+
+#gift-title-input::placeholder {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
 .wish-title {
-  font-size: 0.9375rem;
+  font-size: 1.05rem;
   font-weight: 500;
 }
 
@@ -717,7 +731,7 @@ tr:last-child td {
 .gift-tile-title {
   position: relative;
   z-index: 3;
-  font-size: 0.78rem;
+  font-size: 0.9rem;
   font-weight: 600;
   color: #f9fafb;
   text-align: left;
@@ -841,7 +855,7 @@ tr:last-child td {
 }
 
 .gift-title {
-  font-size: 1.2rem;
+  font-size: 1.4rem;
   font-weight: 600;
 }
 

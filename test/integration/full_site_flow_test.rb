@@ -9,7 +9,7 @@ class FullSiteFlowTest < ActionDispatch::IntegrationTest
   test "homepage renders metrics, wishlist, and achievements" do
     get root_path
     assert_response :success
-    assert_select "a.site-title", "Ho Ho Hack 2026"
+    assert_select "a.site-title", "Ho Ho Hack!"
     assert_select ".metric-label", "Total Gifts"
     assert_select ".metric-label", "Total Gift Givers"
     assert_select ".metric-label", "Dispersion"

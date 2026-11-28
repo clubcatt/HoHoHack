@@ -68,8 +68,8 @@
       <% else %>
         <% @my_gifts.each do |gift| %>
           <tr>
-            <td style="font-weight: 500;">
-              <%= link_to gift.title, gift_path(gift) %>
+            <td>
+              <%= link_to gift.title, gift_path(gift), class: "wish-title" %>
               <% if gift.draft? %>
                 <span class="badge" style="color: #fbbf24; margin-left: 0.35rem;">Draft</span>
               <% end %>

@@ -3,7 +3,7 @@ class UserAchievement < ApplicationRecord
     {
       key: "early_giver",
       name: "Early Giver",
-      description: "First 32 people to submit an early gift."
+      description: "First 10 people to submit an early gift."
     },
     {
       key: "dreamer",
