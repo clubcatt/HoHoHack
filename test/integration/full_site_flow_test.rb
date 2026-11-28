@@ -10,10 +10,17 @@ class FullSiteFlowTest < ActionDispatch::IntegrationTest
     get root_path
     assert_response :success
     assert_select "a.site-title", "Ho Ho Hack!"
+    assert_select "meta[property='og:image'][content*='/social-banner.png']"
+    assert_select "meta[name='twitter:card'][content='summary_large_image']"
     assert_select ".metric-label", "Total Gifts"
     assert_select ".metric-label", "Total Gift Givers"
     assert_select ".metric-label", "Dispersion"
     assert_select ".wish-title", "A chiptune in 7/8 time"
+
+    get social_banner_path
+    assert_response :success
+    assert_equal "image/png", response.media_type
+    assert_match(/max-age=900/, response.headers["Cache-Control"])
   end
 
   test "gifts gallery and gift show page render" do

@@ -39,4 +39,10 @@ class LeaderboardController < ApplicationController
       defn.merge(holders: holders)
     end
   end
+
+  def social_banner
+    banner_path = Rails.root.join("app/assets/images/social-banner.png")
+    response.headers["Cache-Control"] = "public, max-age=900, s-maxage=900, must-revalidate"
+    send_file banner_path, type: "image/png", disposition: "inline"
+  end
 end

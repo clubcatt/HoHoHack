@@ -1,8 +1,26 @@
 #!/bin/bash -e
 
-# If running the rails server then create or migrate existing database
+export EVENT_YEAR="${EVENT_YEAR:-2026}"
+
+if [ -n "${ACTIVE_STORAGE_ROOT}" ]; then
+  mkdir -p "${ACTIVE_STORAGE_ROOT}" 2>/dev/null || true
+fi
+
+# If running the rails server in production with GCS_BUCKET configured,
+# restore the SQLite database from gs://${GCS_BUCKET}/${EVENT_YEAR}/db/production.sqlite3
+# and run Puma wrapped under Litestream continuous replication.
 if [ "${@: -2:1}" == "./bin/rails" ] && [ "${@: -1:1}" == "server" ]; then
+  if [ -n "${GCS_BUCKET}" ] && command -v litestream >/dev/null 2>&1; then
+    echo "[Litestream] Checking for existing SQLite replica in gs://${GCS_BUCKET}/${EVENT_YEAR}/db/production.sqlite3..."
+    litestream restore -if-db-not-exists -if-replica-exists -config /rails/config/litestream.yml /rails/storage/production.sqlite3
+  fi
+
   ./bin/rails db:prepare
+
+  if [ -n "${GCS_BUCKET}" ] && command -v litestream >/dev/null 2>&1; then
+    echo "[Litestream] Starting Rails server with continuous SQLite replication to gs://${GCS_BUCKET}/${EVENT_YEAR}/db/..."
+    exec litestream replicate -config /rails/config/litestream.yml -exec "${*}"
+  fi
 fi
 
 exec "${@}"

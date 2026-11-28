@@ -3,6 +3,7 @@ Rails.application.routes.draw do
 
   root "leaderboard#index"
   get "/about", to: "leaderboard#about", as: :about
+  get "/social-banner.png", to: "leaderboard#social_banner", as: :social_banner
 
   resources :wishes, only: [:new, :create, :update, :destroy] do
     member do

@@ -1,0 +1,5 @@
+dbs:
+  - path: /rails/storage/production.sqlite3
+    replicas:
+      - url: gcs://${GCS_BUCKET}/${EVENT_YEAR}/db/production.sqlite3
+        sync-interval: 1s
