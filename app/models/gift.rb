@@ -11,7 +11,10 @@ class Gift < ApplicationRecord
   private
 
   def validate_screenshots
-    return unless screenshots.attached?
+    unless screenshots.attached?
+      errors.add(:screenshots, "must include at least one image")
+      return
+    end
 
     if screenshots.count > 3
       errors.add(:screenshots, "cannot exceed 3 images")
@@ -21,8 +24,8 @@ class Gift < ApplicationRecord
       if image.byte_size > 5.megabytes
         errors.add(:screenshots, "must be smaller than 5 MB each")
       end
-      unless image.content_type.in?(%w[image/png image/jpeg image/gif image/webp])
-        errors.add(:screenshots, "must be PNG, JPG, GIF, or WebP")
+      unless image.content_type.in?(%w[image/png image/jpeg image/gif image/webp image/svg+xml])
+        errors.add(:screenshots, "must be PNG, JPG, GIF, WebP, or SVG")
       end
     end
   end

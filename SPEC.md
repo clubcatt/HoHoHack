@@ -1,7 +1,7 @@
 # Ho Ho Hack 2026 — Web Application Specification
 
 ## 1. Overview & Core Concept
-Ho Ho Hack is a collaborative, communal hackathon running from **December 1st through December 25th (ending Christmas morning)**. Participants submit atomic wishes into a shared wishlist (~5 wishes per participant, open until the final 2 weeks) and act as "worker elves" creating gifts (games, music, art, recipes, shaders, etc.) that fulfill one or more wishes.
+Ho Ho Hack is a collaborative, communal hackathon running from **December 1st through December 25th (ending Christmas morning)**. Participants submit up to **5 atomic wishes** into a shared wishlist (open until the final 2 weeks) and act as "worker elves" creating gifts (games, music, art, recipes, shaders, etc.) that fulfill one or more wishes.
 
 Unlike traditional 1-to-1 secret santa game jams, the collective goals are:
 1. **Maximize Total Gifts**: Produce lightweight, frequent gifts.
@@ -21,6 +21,10 @@ Unlike traditional 1-to-1 secret santa game jams, the collective goals are:
   - **Discord OAuth2** (`identify` scope) for passwordless login.
   - **Discord Role Sync** targeting the `#allegro` server (Guild ID: `993415281244393504`).
   - Users can opt out of Discord badge/role syncing, and admins can revoke roles at any time.
+- **Secrets & Environment Isolation**:
+  - Local credentials reside strictly outside the Git repository at `~/.config/hohohack/.env` (`chmod 600`), preventing accidental commits or Docker build context leakage.
+  - The `test` environment (`RAILS_ENV=test`) never loads `~/.config/hohohack/.env` and never receives sample seed data.
+  - Live Discord role mutations in `DiscordRoleSyncService` are disabled by default in `development` and `test` (`DiscordRoleSyncService.live_sync_enabled?` is only active in `production` or when `DISCORD_SYNC_ENABLED=true` is explicitly passed).
 
 ---
 
@@ -68,6 +72,7 @@ Displayed in a 3-column card grid below the leaderboard. Each card shows a Font 
 | **Joy spreader** | Fulfilled every wish on the leaderboard at least once. |
 | **Popular kid** | One of your wishes has received more than 10 gifts. |
 | **Balancer** | Your gift maximally reduced the dispersion. |
+| **I made a game** | Created a gift that is a video game or interactive experience. |
 
 ---
 
@@ -91,13 +96,16 @@ Displayed in a 3-column card grid below the leaderboard. Each card shows a Font 
   - **Discord-Style Reaction Pill**: A `"Ho Ho! 👍 14"` reaction button styled like a Discord message reaction pill (rounded border, subtle active highlight when the current user has clicked it, live counter).
 - **Filtering**: Filter gifts by a specific wish, by creator `@handle`, or sort by newest / most `"Ho Ho! 👍"` reactions.
 
-### 6.3 Submit Wishes (`GET /wishes/new`, `POST /wishes`)
-- **Clear Warning Banner**:
-  - *"Wishes are final once submitted and cannot be edited later. However, you can hide, disable, or delete your wish at any time if you change your mind."*
-- **Form**:
-  - Clean text input to submit atomic wishes (with a counter showing their current wishes submitted, e.g., recommended ~5).
-- **User's Submitted Wishes List**:
-  - Below the input, displays the user's existing wishes with their current fulfillment count and quick controls to **Hide / Disable** (removes from active communal board without breaking existing gift links) or **Delete**.
+### 6.3 My Wishes (`GET /wishes/new`, `POST /wishes`, `DELETE /wishes/:id`)
+- **Hard Cap of 5 Wishes per Participant**:
+  - When a participant has fewer than 5 wishes, displays the centered `2/3`-width **Golden Ticket** wish creation box (*Grenze Gotisch* header & button, auto-expanding *Tangerine* script input with typing sparkles, and italic notice *"Wishes cannot be modified after submission."*).
+  - Once a participant reaches 5 wishes, the Golden Ticket form is replaced by an empty state container (thick dotted light outline, no background fill, centered text: `"You have submitted your maximum 5 wishes."`).
+- **User's Submitted Wishes List & Deletion Rules**:
+  - Below the box, displays the user's submitted wishes and their gift fulfillment counts.
+  - **Deletion Policy**: A participant can delete one of their wishes (allowing them to create a replacement wish) **only if**:
+    1. There are currently **0 gifts** fulfilling that wish (`fulfillments_count == 0`), AND
+    2. The wish has been posted for **less than 24 hours** (`created_at > 24.hours.ago`).
+  - **Hide / Disable**: Restricted strictly to admins (`is_admin == true`).
 
 ### 6.4 Submit a Gift (`GET /gifts/new`, `POST /gifts`, `GET /gifts/:id/edit`, `PATCH /gifts/:id`)
 - Unlike wishes, **Gifts can be edited at any time** by their creator.
@@ -156,6 +164,7 @@ Displayed in a 3-column card grid below the leaderboard. Each card shows a Font 
 - `title` (string)
 - `external_url` (string, nullable — optional if a screenshot or notes already represent the gift, e.g., visual art)
 - `notes` (text, nullable)
+- `is_game` (boolean, default: `false` — checked when the gift is a video game or interactive experience)
 - `likes_count` (integer counter cache for `"Ho Ho! 👍"`, default: `0`)
 - `screenshots` (ActiveStorage attachment: 1–3 images, max 5 MB each)
 - `created_at`, `updated_at`

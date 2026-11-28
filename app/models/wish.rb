@@ -1,5 +1,7 @@
 class Wish < ApplicationRecord
   STATUSES = %w[active hidden disabled].freeze
+  MAX_PER_USER = 5
+  DELETION_WINDOW = 24.hours
 
   belongs_to :user
   has_many :gift_wishes, dependent: :destroy
@@ -8,10 +10,15 @@ class Wish < ApplicationRecord
 
   validates :text, presence: true, length: { maximum: 280 }
   validates :status, inclusion: { in: STATUSES }
+  validate :validate_user_wish_limit, on: :create
 
   attr_readonly :text
 
   scope :active, -> { where(status: "active") }
+
+  def deletable_by_owner?
+    fulfillments_count.zero? && !gift_wishes.exists? && created_at.present? && created_at > DELETION_WINDOW.ago
+  end
 
   def self.dispersion
     counts = active.pluck(:fulfillments_count)
@@ -27,5 +34,15 @@ class Wish < ApplicationRecord
       fulfillments_count: gift_wishes.count,
       last_fulfilled_at: gift_wishes.maximum(:created_at)
     )
+  end
+
+  private
+
+  def validate_user_wish_limit
+    return unless user
+
+    if user.wishes.count >= MAX_PER_USER
+      errors.add(:base, "You have submitted your maximum #{MAX_PER_USER} wishes.")
+    end
   end
 end

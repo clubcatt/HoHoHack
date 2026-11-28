@@ -23,6 +23,23 @@ module Hohohack
     # Initialize configuration defaults for originally generated Rails version.
     config.load_defaults 8.1
 
+    def self.load_external_env!(path: File.expand_path("~/.config/hohohack/.env"), env_name: Rails.env, target_env: ENV)
+      return false if env_name == "test"
+      return false unless File.exist?(path)
+
+      File.readlines(path, chomp: true).each do |line|
+        next if line.strip.empty? || line.strip.start_with?("#")
+
+        key, val = line.split("=", 2)
+        next unless key && val && !val.strip.empty?
+
+        target_env[key.strip] ||= val.to_s.strip.gsub(/\A['"]|['"]\z/, "")
+      end
+      true
+    end
+
+    load_external_env!
+
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.
     # Common ones are `templates`, `generators`, or `middleware`, for example.

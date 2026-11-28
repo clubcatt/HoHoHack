@@ -34,6 +34,11 @@ class UserAchievement < ApplicationRecord
       key: "balancer",
       name: "Balancer",
       description: "Your gift maximally reduced the dispersion."
+    },
+    {
+      key: "i_made_a_game",
+      name: "I made a game",
+      description: "Created a gift that is a video game or interactive experience."
     }
   ].freeze
 

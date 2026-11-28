@@ -89,13 +89,20 @@ if Rails.env.development?
       }
     ]
 
-    gifts_data.each do |g|
-      gift = Gift.create!(
+    gifts_data.each_with_index do |g, index|
+      gift = Gift.new(
         user: users[g[:author]],
         title: g[:title],
         external_url: g[:external_url],
         notes: g[:notes]
       )
+      img_path = Rails.root.join("db/seed_images/artwork_#{(index % 6) + 1}.png")
+      gift.screenshots.attach(
+        io: File.open(img_path),
+        filename: "artwork_#{(index % 6) + 1}.png",
+        content_type: "image/png"
+      )
+      gift.save!
       g[:wish_indices].each do |idx|
         GiftWish.create!(
           gift: gift,

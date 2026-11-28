@@ -1,0 +1,40 @@
+<div class="panel about-prose">
+  <h1 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 0.75rem;">What is Ho Ho Hack?</h1>
+  <p style="margin-bottom: 1rem;">
+    Ho Ho Hack is a collaborative, communal holiday hackathon running from <strong>December 1st through December 25th</strong> (ending Christmas morning).
+    Instead of a traditional 1-to-1 secret santa where a single dropout leaves someone empty-handed, everyone puts their wishes into a giant communal wishlist and works together as elves in Santa's factory to fulfill them.
+  </p>
+
+  <h2 style="font-size: 1rem; font-weight: 600; margin-bottom: 0.5rem;">How It Works</h2>
+  <ul style="margin-left: 1.25rem; margin-bottom: 1.25rem; display: flex; flex-direction: column; gap: 0.45rem; font-size: 0.9rem;">
+    <li><strong>Submit Atomic Wishes:</strong> Put up to ~5 small, atomic wishes into the communal wishlist (open until the final 2 weeks of the event). Keep them bite-sized so people can easily build with them.</li>
+    <li><strong>Make Gifts for Any Wish (or Many Wishes!):</strong> At any time, grab any single wish—or combine multiple wishes from different people—and incorporate them into a gift. Then jump back into the grab bag and make another!</li>
+    <li><strong>Gifts Can Be Anything:</strong> Your gift does not have to be a video game. It can be music, pixel art, a shader, a recipe, a marching band show, skywriting—whatever your specialty or personal expression is. Smaller, lighter gifts mean more wishes get fulfilled.</li>
+    <li><strong>Keep Dispersion Low:</strong> Our collective goal is to maximize <strong>Total Gifts</strong> while keeping <strong>Dispersion</strong> (the standard deviation across wishes) as close to <code>0.00</code> as possible, ensuring every wish on the board gets made.</li>
+    <li><strong>Join or Step Out Anytime:</strong> Anyone can join mid-hackathon or take a break whenever they need.</li>
+  </ul>
+
+  <h2 style="font-size: 1rem; font-weight: 600; margin-bottom: 0.5rem;">Participation &amp; Discord</h2>
+  <p style="font-size: 0.9rem;">
+    To participate, you currently need a <strong>Discord account</strong> to sign in (if there is interest in other login options, let us know and we may expand this).
+    Community chat and discourse happen on the <strong>#allegro</strong> Discord server, and your account can optionally sync your earned Ho Ho Hack achievements directly to your Discord server profile as roles.
+  </p>
+</div>
+
+<section class="achievements-section" style="margin-top: 1.75rem;">
+  <div class="section-title">Achievements</div>
+  <div class="achievements-grid">
+    <% @achievements.each do |ach| %>
+      <div class="achievement-card">
+        <div class="achievement-header">
+          <i class="fa-solid fa-trophy achievement-icon"></i>
+          <span class="achievement-name"><%= ach[:name] %></span>
+        </div>
+        <p class="achievement-desc"><%= ach[:description] %></p>
+        <div class="achievement-holders">
+          <%= ach[:holders].any? ? ach[:holders].join(", ") : "—" %>
+        </div>
+      </div>
+    <% end %>
+  </div>
+</section>

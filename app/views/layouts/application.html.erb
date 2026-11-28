@@ -1,29 +1,109 @@
 <!DOCTYPE html>
-<html>
+<html lang="en" data-theme="dark">
   <head>
-    <title><%= content_for(:title) || "Hohohack" %></title>
+    <title><%= content_for(:title) || "Ho Ho Hack 2026" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="application-name" content="Hohohack">
-    <meta name="mobile-web-app-capable" content="yes">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
-
-    <%= yield :head %>
-
-    <%# Enable PWA manifest for installable apps (make sure to enable in config/routes.rb too!) %>
-    <%#= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>
-
-    <link rel="icon" href="/icon.png" type="image/png">
-    <link rel="icon" href="/icon.svg" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="/icon.png">
-
-    <%# Includes all stylesheet files in app/assets/stylesheets %>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@400;600;700&family=Tangerine:wght@700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
-    <%= javascript_importmap_tags %>
+    <script>
+      (function() {
+        var saved = localStorage.getItem("hhh_theme") || "dark";
+        document.documentElement.setAttribute("data-theme", saved);
+      })();
+    </script>
   </head>
 
   <body>
-    <%= yield %>
+    <header class="site-header">
+      <div class="container">
+        <div class="header-top-row">
+          <%= link_to "Ho Ho Hack 2026", root_path, class: "site-title" %>
+
+          <div class="header-right">
+            <% if logged_in? %>
+              <%= link_to "@#{current_user.handle}", account_path, class: "header-user-link" %>
+            <% else %>
+              <%= link_to discord_login_path, class: "btn btn-sm" do %>
+                <i class="fa-brands fa-discord"></i> Sign in
+              <% end %>
+            <% end %>
+
+            <button class="theme-switch" id="theme-toggle" type="button" aria-label="Toggle theme">
+              <span class="theme-switch-thumb">
+                <svg class="icon-sun" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="4"></circle>
+                  <line x1="12" y1="2" x2="12" y2="4"></line>
+                  <line x1="12" y1="20" x2="12" y2="22"></line>
+                  <line x1="4.93" y1="4.93" x2="6.34" y2="6.34"></line>
+                  <line x1="17.66" y1="17.66" x2="19.07" y2="19.07"></line>
+                  <line x1="2" y1="12" x2="4" y2="12"></line>
+                  <line x1="20" y1="12" x2="22" y2="12"></line>
+                  <line x1="4.93" y1="19.07" x2="6.34" y2="17.66"></line>
+                  <line x1="17.66" y1="6.34" x2="19.07" y2="4.93"></line>
+                </svg>
+                <svg class="icon-moon" viewBox="0 0 24 24">
+                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                </svg>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <nav class="nav-tabs">
+          <%= link_to "Leaderboard", root_path, class: "nav-tab #{current_page?(root_path) ? 'active' : ''}" %>
+          <%= link_to "Gifts", gifts_path, class: "nav-tab #{controller_name == 'gifts' && action_name.in?(%w[index show]) ? 'active' : ''}" %>
+          <% if logged_in? %>
+            <%= link_to "My Wishes", new_wish_path, class: "nav-tab #{current_page?(new_wish_path) ? 'active' : ''}" %>
+            <%= link_to "Submit a Gift", new_gift_path, class: "nav-tab #{current_page?(new_gift_path) ? 'active' : ''}" %>
+          <% end %>
+          <%= link_to "What is Ho Ho Hack?", about_path, class: "nav-tab #{current_page?(about_path) ? 'active' : ''}" %>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container site-main">
+      <% if notice.present? %>
+        <div class="flash"><%= notice %></div>
+      <% end %>
+      <% if alert.present? %>
+        <div class="flash" style="border-color: var(--danger); color: var(--danger);"><%= alert %></div>
+      <% end %>
+
+      <%= yield %>
+
+      <% if Rails.env.development? %>
+        <div class="dev-bar">
+          <span><strong>Dev Mode User Switcher:</strong> <%= logged_in? ? "Signed in as @#{current_user.handle}" : "Signed out" %></span>
+          <div style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
+            <% User.order(:id).each do |u| %>
+              <%= button_to "@#{u.handle}", dev_login_path(user_id: u.id), method: :post, class: "btn btn-sm" %>
+            <% end %>
+            <% if logged_in? %>
+              <%= button_to "Sign out", logout_path, method: :delete, class: "btn btn-sm btn-danger" %>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        Ho Ho Hack - &copy; Copyright 2026 - <%= link_to "CLUBCATT", "https://clubcatt.com", target: "_blank", rel: "noopener", class: "footer-link" %>
+      </div>
+    </footer>
+
+    <script>
+      document.getElementById("theme-toggle").addEventListener("click", function() {
+        var root = document.documentElement;
+        var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        root.setAttribute("data-theme", next);
+        localStorage.setItem("hhh_theme", next);
+      });
+    </script>
   </body>
 </html>

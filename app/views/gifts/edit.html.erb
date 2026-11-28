@@ -1,0 +1,6 @@
+<div class="board-controls">
+  <span class="section-title">Edit Gift: <%= @gift.title %></span>
+  <%= button_to "Delete Gift", gift_path(@gift), method: :delete, class: "btn btn-sm btn-danger", form: { onsubmit: "return confirm('Delete this gift permanently?');" } %>
+</div>
+
+<%= render "form" %>

@@ -1,14 +1,27 @@
 Rails.application.routes.draw do
-  # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
-
-  # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.
-  # Can be used by load balancers and uptime monitors to verify that the app is live.
   get "up" => "rails/health#show", as: :rails_health_check
 
-  # Render dynamic PWA files from app/views/pwa/* (remember to link manifest in application.html.erb)
-  # get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
-  # get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
+  root "leaderboard#index"
+  get "/about", to: "leaderboard#about", as: :about
 
-  # Defines the root path route ("/")
-  # root "posts#index"
+  resources :wishes, only: [:new, :create, :destroy] do
+    member do
+      patch :update_status
+      post :toggle_bookmark
+    end
+  end
+
+  resources :gifts, only: [:index, :show, :new, :create, :edit, :update, :destroy] do
+    member do
+      post :toggle_like
+    end
+  end
+
+  resource :account, only: [:show, :update], controller: "accounts"
+
+  # Auth & Sessions (Discord OAuth2 + Development User Switcher)
+  get "/auth/discord", to: "sessions#discord_authorize", as: :discord_login
+  get "/auth/discord/callback", to: "sessions#discord_callback", as: :discord_callback
+  post "/sessions/dev_login", to: "sessions#dev_login", as: :dev_login
+  delete "/logout", to: "sessions#destroy", as: :logout
 end

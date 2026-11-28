@@ -1,0 +1,87 @@
+<section class="metrics">
+  <div class="metric-card">
+    <div class="metric-label">Total Gifts</div>
+    <div class="metric-value"><%= @total_gifts %></div>
+    <div class="metric-note">Total gifts fulfilled across <%= @total_active_wishes %> wishes</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-label">Total Gift Givers</div>
+    <div class="metric-value"><%= @total_gift_givers %></div>
+    <div class="metric-note">Participants who have provided a gift</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-label">Dispersion</div>
+    <div class="metric-value"><%= format("%.2f", @dispersion) %></div>
+    <div class="metric-note">Standard deviation across wishes (closer to 0.00 is better)</div>
+  </div>
+</section>
+
+<div class="board-controls">
+  <span class="section-title">Wishes</span>
+  <%= form_with url: root_path, method: :get, local: true do %>
+    <select name="sort" class="filter-select" aria-label="Order wishes by" onchange="this.form.submit()">
+      <option value="most-fulfilled" <%= "selected" if @sort_mode == "most-fulfilled" %>>Most fulfilled wishes</option>
+      <option value="least-fulfilled" <%= "selected" if @sort_mode == "least-fulfilled" %>>Least fulfilled wishes</option>
+      <option value="recently-fulfilled" <%= "selected" if @sort_mode == "recently-fulfilled" %>>Most recently fulfilled wishes</option>
+      <option value="most-fulfilled-user" <%= "selected" if @sort_mode == "most-fulfilled-user" %>>Most fulfilled user (by their wishes)</option>
+      <option value="least-fulfilled-user" <%= "selected" if @sort_mode == "least-fulfilled-user" %>>Least fulfilled user (by their wishes)</option>
+      <% if logged_in? %>
+        <option value="bookmarked" <%= "selected" if @sort_mode == "bookmarked" %>>My bookmarked wishes (<%= @bookmarked_wish_ids.size %>)</option>
+      <% end %>
+    </select>
+  <% end %>
+</div>
+
+<section class="board">
+  <table>
+    <thead>
+      <tr>
+        <th>Wish</th>
+        <th class="col-progress">Fulfillment</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% if @wishes.empty? %>
+        <tr>
+          <td colspan="2" style="color: var(--text-muted); text-align: center; padding: 2rem;">
+            No wishes match this filter yet.
+          </td>
+        </tr>
+      <% else %>
+        <% max_ticks = 20 %>
+        <% @wishes.each do |wish| %>
+          <tr>
+            <td>
+              <div class="wish-cell-inner">
+                <% if logged_in? %>
+                  <% is_bookmarked = @bookmarked_wish_ids.include?(wish.id) %>
+                  <%= button_to toggle_bookmark_wish_path(wish), method: :post, class: "bookmark-btn #{is_bookmarked ? 'bookmarked' : ''}", title: is_bookmarked ? "Remove bookmark" : "Bookmark wish to work on later" do %>
+                    <i class="<%= is_bookmarked ? 'fa-solid' : 'fa-regular' %> fa-bookmark"></i>
+                  <% end %>
+                <% end %>
+                <div>
+                  <%= link_to wish.text, gifts_path(wish_id: wish.id), class: "wish-title" %>
+                  <span class="wish-author">@<%= wish.user.handle %></span>
+                </div>
+              </div>
+            </td>
+            <td class="col-progress">
+              <%= link_to gifts_path(wish_id: wish.id), class: "progress-wrap" do %>
+                <div class="bars">
+                  <% max_ticks.times do |i| %>
+                    <% cls = "tick" %>
+                    <% if i < wish.fulfillments_count %>
+                      <% cls += wish.fulfillments_count <= 1 ? " low" : " filled" %>
+                    <% end %>
+                    <span class="<%= cls %>" title="<%= i < wish.fulfillments_count ? "Gift ##{i + 1}" : "Unfilled" %>"></span>
+                  <% end %>
+                </div>
+                <span class="count"><%= wish.fulfillments_count %></span>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      <% end %>
+    </tbody>
+  </table>
+</section>

@@ -1,0 +1,104 @@
+<div class="board-controls">
+  <div>
+    <span class="section-title">Gifts</span>
+    <% if @filtered_wish %>
+      <div style="font-size: 0.875rem; margin-top: 0.25rem;">
+        Fulfilling: <strong>"<%= @filtered_wish.text %>"</strong>
+        (<%= link_to "Clear", gifts_path, style: "color: var(--accent); text-decoration: underline;" %>)
+      </div>
+    <% elsif params[:user].present? %>
+      <div style="font-size: 0.875rem; margin-top: 0.25rem;">
+        By <strong>@<%= params[:user] %></strong>
+        (<%= link_to "Clear", gifts_path, style: "color: var(--accent); text-decoration: underline;" %>)
+      </div>
+    <% end %>
+  </div>
+
+  <div style="display: flex; gap: 0.5rem; align-items: center;">
+    <%= form_with url: gifts_path, method: :get, local: true do %>
+      <% if params[:wish_id].present? %>
+        <input type="hidden" name="wish_id" value="<%= params[:wish_id] %>">
+      <% end %>
+      <% if params[:user].present? %>
+        <input type="hidden" name="user" value="<%= params[:user] %>">
+      <% end %>
+      <select name="sort" class="filter-select" onchange="this.form.submit()">
+        <option value="newest" <%= "selected" if @sort == "newest" %>>Newest first</option>
+        <option value="popular" <%= "selected" if @sort == "popular" %>>Most "Ho Ho! 👍"</option>
+      </select>
+    <% end %>
+  </div>
+</div>
+
+<% if @gifts.empty? %>
+  <div class="panel" style="text-align: center; color: var(--text-muted); padding: 2.5rem;">
+    No gifts found yet.
+  </div>
+<% else %>
+  <div class="gifts-grid">
+    <% @gifts.each do |gift| %>
+      <% is_for_current_user = logged_in? && gift.user_id != current_user.id && gift.gift_wishes.any? { |gw| gw.wish.user_id == current_user.id } %>
+      <% is_liked = @liked_gift_ids.include?(gift.id) %>
+      <article class="gift-tile" data-gift-id="<%= gift.id %>">
+        <% if is_for_current_user %>
+          <div class="gift-wrap-overlay" data-unwrap-key="hhh_unwrapped_<%= current_user.id %>_<%= gift.id %>">
+            <span class="gift-wrap-sparkle" style="top: 14%; left: 16%; font-size: 0.9rem; animation-delay: 0s;">✦</span>
+            <span class="gift-wrap-sparkle" style="top: 20%; right: 15%; font-size: 0.75rem; animation-delay: 0.6s;">✧</span>
+            <span class="gift-wrap-sparkle" style="bottom: 24%; left: 20%; font-size: 0.7rem; animation-delay: 1.2s;">✦</span>
+            <span class="gift-wrap-sparkle" style="top: 64%; right: 20%; font-size: 0.95rem; animation-delay: 1.7s;">✦</span>
+            <span class="gift-wrap-sparkle" style="top: 38%; left: 10%; font-size: 0.65rem; animation-delay: 0.9s;">✧</span>
+            <div class="gift-wrap-tag">a gift for you
+from @<%= gift.user.handle %></div>
+          </div>
+        <% end %>
+
+        <%= link_to gift_path(gift), class: "gift-tile-link" do %>
+          <% if gift.screenshots.attached? %>
+            <%= image_tag url_for(gift.screenshots.first), class: "gift-tile-image", alt: gift.title %>
+          <% end %>
+        <% end %>
+
+        <div class="gift-tile-gradient"></div>
+
+        <div class="gift-tile-overlay-bar">
+          <%= link_to gift.title, gift_path(gift), class: "gift-tile-title" %>
+          <div class="gift-tile-reaction">
+            <% if logged_in? %>
+              <%= button_to toggle_like_gift_path(gift), method: :post, class: "discord-reaction-btn #{is_liked ? 'active' : ''}" do %>
+                <span>Ho Ho! 👍</span>
+                <span class="discord-reaction-count"><%= gift.likes_count %></span>
+              <% end %>
+            <% else %>
+              <%= link_to discord_login_path, class: "discord-reaction-btn", title: "Sign in to react" do %>
+                <span>Ho Ho! 👍</span>
+                <span class="discord-reaction-count"><%= gift.likes_count %></span>
+              <% end %>
+            <% end %>
+          </div>
+        </div>
+      </article>
+    <% end %>
+  </div>
+<% end %>
+
+<script>
+  (function() {
+    var overlays = document.querySelectorAll(".gift-wrap-overlay");
+    overlays.forEach(function(overlay) {
+      var key = overlay.getAttribute("data-unwrap-key");
+      if (sessionStorage.getItem(key) === "1") {
+        overlay.remove();
+        return;
+      }
+      overlay.addEventListener("click", function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        overlay.classList.add("unwrapped");
+        sessionStorage.setItem(key, "1");
+        setTimeout(function() {
+          overlay.remove();
+        }, 260);
+      });
+    });
+  })();
+</script>

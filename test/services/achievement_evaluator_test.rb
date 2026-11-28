@@ -88,10 +88,24 @@ class AchievementEvaluatorTest < ActiveSupport::TestCase
     assert_includes @bob.user_achievements.pluck(:achievement_key), "balancer"
   end
 
+  test "awards i_made_a_game when gift has is_game checked" do
+    gift = create_gift_for(@alice, [@wish1], is_game: true)
+
+    AchievementEvaluator.evaluate_after_gift!(gift)
+
+    assert_includes @alice.user_achievements.pluck(:achievement_key), "i_made_a_game"
+  end
+
   private
 
-  def create_gift_for(user, wishes, title: "Sample Gift")
-    gift = Gift.create!(user: user, title: title)
+  def create_gift_for(user, wishes, title: "Sample Gift", is_game: false)
+    require "base64"
+    require "stringio"
+    png = Base64.decode64("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
+
+    gift = Gift.new(user: user, title: title, is_game: is_game)
+    gift.screenshots.attach(io: StringIO.new(png), filename: "test.png", content_type: "image/png")
+    gift.save!
     wishes.each do |w|
       GiftWish.create!(gift: gift, wish: w)
     end

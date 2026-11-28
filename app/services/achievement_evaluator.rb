@@ -44,5 +44,10 @@ class AchievementEvaluator
     if targeted_min_wish && dispersion_reduced
       UserAchievement.award!(giver, "balancer")
     end
+
+    # 8. I made a game: At least one of the user's gifts is a video game or interactive experience
+    if giver.gifts.where(is_game: true).exists?
+      UserAchievement.award!(giver, "i_made_a_game")
+    end
   end
 end

@@ -1,0 +1,145 @@
+<p class="wish-page-intro">
+  You can submit 5 wishes. You have submitted <%= @my_wishes.size %> so far.
+</p>
+
+<% if @my_wishes.size >= Wish::MAX_PER_USER %>
+  <div class="wish-limit-empty-state">
+    You have submitted your maximum 5 wishes.
+  </div>
+<% else %>
+  <div class="golden-ticket-panel">
+    <% if @wish.errors.any? %>
+      <div class="flash" style="border-color: var(--danger); color: var(--danger);">
+        <%= @wish.errors.full_messages.to_sentence %>
+      </div>
+    <% end %>
+
+    <%= form_with model: @wish, url: wishes_path, local: true do |f| %>
+      <div class="form-group" style="margin-bottom: 0;">
+        <%= f.label :text, "Your Wish", class: "form-label" %>
+        <%= f.text_area :text, id: "golden-wish-input", class: "form-input", rows: 1, placeholder: "e.g., A snow effect that reacts to wind", required: true, maxlength: 280, autocomplete: "off" %>
+        <div class="form-hint"><em>Wishes cannot be modified after submission.</em></div>
+        <div class="golden-ticket-actions">
+          <%= f.submit "Submit Wish", class: "btn golden-ticket-btn" %>
+        </div>
+      </div>
+    <% end %>
+  </div>
+<% end %>
+
+<p class="wish-page-intro" style="margin-top: -0.75rem; margin-bottom: 2rem;">
+  It is possible for you to delete a wish and create a new one, but only if there are no gifts for it, and it has been up for less than 24 hours.
+</p>
+
+<div class="board-controls">
+  <span class="section-title">Your Submitted Wishes (<%= @my_wishes.size %>)</span>
+</div>
+
+<section class="board">
+  <table>
+    <thead>
+      <tr>
+        <th>Wish</th>
+        <% if current_user&.is_admin? %>
+          <th>Status</th>
+        <% end %>
+        <th>Gifts</th>
+        <th style="text-align: right;">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% if @my_wishes.empty? %>
+        <tr>
+          <td colspan="<%= current_user&.is_admin? ? 4 : 3 %>" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+            You haven't submitted any wishes yet.
+          </td>
+        </tr>
+      <% else %>
+        <% @my_wishes.each do |wish| %>
+          <tr>
+            <td>
+              <span class="wish-title"><%= wish.text %></span>
+            </td>
+            <% if current_user&.is_admin? %>
+              <td>
+                <span class="badge"><%= wish.status %></span>
+              </td>
+            <% end %>
+            <td style="font-variant-numeric: tabular-nums;"><%= wish.fulfillments_count %></td>
+            <td style="text-align: right;">
+              <% if wish.deletable_by_owner? %>
+                <div style="display: inline-flex; gap: 0.35rem; flex-wrap: wrap; justify-content: flex-end;">
+                  <%= button_to "Delete", wish_path(wish), method: :delete, class: "btn btn-sm btn-danger", form: { onsubmit: "return confirm('Delete this wish permanently?');" } %>
+                </div>
+              <% else %>
+                <span style="font-size: 0.75rem; color: var(--text-muted);">Locked</span>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      <% end %>
+    </tbody>
+  </table>
+</section>
+
+<script>
+  (function() {
+    var input = document.getElementById("golden-wish-input");
+    if (!input) return;
+
+    function autoResize() {
+      input.style.height = "auto";
+      input.style.height = input.scrollHeight + "px";
+    }
+    autoResize();
+
+    var canvas = document.createElement("canvas");
+    var ctx = canvas.getContext("2d");
+    var symbols = ["✦", "✧", "⋆", "✨"];
+
+    input.addEventListener("input", function() {
+      autoResize();
+
+      var rect = input.getBoundingClientRect();
+      var style = window.getComputedStyle(input);
+      ctx.font = style.fontWeight + " " + style.fontSize + " " + style.fontFamily;
+
+      var val = input.value || "";
+      var caretIndex = input.selectionStart || val.length;
+      var textUpToCaret = val.slice(0, caretIndex);
+      var padLeft = parseFloat(style.paddingLeft) || 20;
+      var padTop = parseFloat(style.paddingTop) || 18;
+      var lineHeight = parseFloat(style.lineHeight) || 44;
+      var innerWidth = Math.max(rect.width - padLeft * 2, 100);
+
+      var totalTextWidth = ctx.measureText(textUpToCaret).width;
+      var lineIndex = Math.floor(totalTextWidth / innerWidth);
+      var lineOffsetX = totalTextWidth % innerWidth;
+
+      var x = rect.left + padLeft + lineOffsetX;
+      var y = rect.top + padTop + (lineIndex + 0.55) * lineHeight;
+      y = Math.min(y, rect.bottom - 12);
+
+      for (var i = 0; i < 4; i++) {
+        var sp = document.createElement("span");
+        sp.className = "typing-sparkle";
+        sp.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+
+        var angle = Math.random() * Math.PI * 2;
+        var dist = 16 + Math.random() * 28;
+        var dx = Math.cos(angle) * dist;
+        var dy = Math.sin(angle) * dist - 10;
+
+        sp.style.left = (x + (Math.random() * 10 - 5)) + "px";
+        sp.style.top = (y + (Math.random() * 10 - 5)) + "px";
+        sp.style.setProperty("--dx", dx.toFixed(1) + "px");
+        sp.style.setProperty("--dy", dy.toFixed(1) + "px");
+
+        document.body.appendChild(sp);
+        (function(el) {
+          setTimeout(function() { el.remove(); }, 650);
+        })(sp);
+      }
+    });
+  })();
+</script>

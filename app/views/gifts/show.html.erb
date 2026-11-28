@@ -1,0 +1,73 @@
+<div class="board-controls">
+  <%= link_to "← Back to Gifts", gifts_path, class: "btn btn-sm" %>
+  <% if logged_in? && @gift.user_id == current_user.id %>
+    <%= link_to "Edit Gift", edit_gift_path(@gift), class: "btn btn-sm" %>
+  <% end %>
+</div>
+
+<article class="gift-card">
+  <div class="gift-header">
+    <div>
+      <h1 class="gift-title"><%= @gift.title %></h1>
+      <div class="gift-meta">
+        Crafted by <%= link_to "@#{@gift.user.handle}", gifts_path(user: @gift.user.handle), style: "text-decoration: underline;" %>
+        &bull; <%= @gift.created_at.strftime("%b %-d, %Y") %>
+        <% if @gift.is_game? %>
+          &bull; <span class="badge">Video Game / Interactive</span>
+        <% end %>
+      </div>
+    </div>
+    <% if @gift.external_url.present? %>
+      <%= link_to @gift.external_url, target: "_blank", rel: "noopener", class: "btn btn-sm btn-primary" do %>
+        <i class="fa-solid fa-arrow-up-right-from-square"></i> Open Link
+      <% end %>
+    <% end %>
+  </div>
+
+  <% if @gift.screenshots.attached? %>
+    <%= link_to url_for(@gift.screenshots.first), target: "_blank", rel: "noopener" do %>
+      <%= image_tag url_for(@gift.screenshots.first), class: "gift-hero-image", alt: @gift.title %>
+    <% end %>
+
+    <% if @gift.screenshots.count > 1 %>
+      <div class="gift-screenshots">
+        <% @gift.screenshots.drop(1).each do |shot| %>
+          <%= link_to url_for(shot), target: "_blank", rel: "noopener" do %>
+            <%= image_tag url_for(shot), class: "gift-screenshot", alt: @gift.title %>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+
+  <% if @gift.notes.present? %>
+    <div class="gift-notes"><%= @gift.notes %></div>
+  <% end %>
+
+  <div class="gift-wishes-box">
+    <div class="section-title" style="margin-bottom: 0.35rem; font-size: 0.7rem;">Fulfilled Wishes (<%= @gift.gift_wishes.size %>)</div>
+    <% @gift.gift_wishes.each do |gw| %>
+      <div class="gift-wish-item">
+        <%= link_to gw.wish.text, gifts_path(wish_id: gw.wish_id), style: "font-weight: 500;" %>
+        <span class="wish-author">@<%= gw.wish.user.handle %></span>
+        <% if gw.notes.present? %>
+          <div class="gift-wish-note"><%= gw.notes %></div>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="gift-footer">
+    <% if logged_in? %>
+      <%= button_to toggle_like_gift_path(@gift), method: :post, class: "discord-reaction-btn #{@is_liked ? 'active' : ''}" do %>
+        <span>Ho Ho! 👍</span>
+        <span class="discord-reaction-count"><%= @gift.likes_count %></span>
+      <% end %>
+    <% else %>
+      <%= link_to discord_login_path, class: "discord-reaction-btn", title: "Sign in to react" do %>
+        <span>Ho Ho! 👍</span>
+        <span class="discord-reaction-count"><%= @gift.likes_count %></span>
+      <% end %>
+    <% end %>
+  </div>
+</article>
