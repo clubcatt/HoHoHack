@@ -31,8 +31,8 @@ Unlike traditional 1-to-1 secret santa game jams, the collective goals are:
   - **Discord Role Sync** targeting the `#allegro` server (Guild ID: `993415281244393504`) with role prefix `HHH <Achievement Name>`.
   - Users can opt out of Discord badge/role syncing in Account Settings, and admins can revoke roles at any time.
 - **Secrets & Environment Isolation**:
-  - Local credentials reside strictly outside the Git repository at `~/.config/hohohack/.env` and `~/.config/hohohack/cloudrun.env.yml` (`chmod 600`), preventing accidental commits or Docker build context leakage.
-  - The `test` environment (`RAILS_ENV=test`) never loads `~/.config/hohohack/.env` and never receives sample seed data.
+  - Local credentials reside strictly outside the Git repository, preventing accidental commits or Docker build context leakage.
+  - The `test` environment (`RAILS_ENV=test`) never loads external environment files and never receives sample seed data.
   - Live Discord role mutations in `DiscordRoleSyncService` are disabled by default (`DiscordRoleSyncService.live_sync_enabled?` requires `DISCORD_SYNC_ENABLED=true`).
 
 ---
