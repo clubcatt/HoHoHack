@@ -10,17 +10,29 @@ class FullSiteFlowTest < ActionDispatch::IntegrationTest
     get root_path
     assert_response :success
     assert_select "a.site-title", "Ho Ho Hack!"
-    assert_select "meta[property='og:image'][content*='/social-banner.png']"
+    assert_select "meta[property='og:image'][content$='/social-banner.png']"
+    assert_select "meta[property='og:image:secure_url'][content$='/social-banner.png']"
+    assert_select "meta[property='og:image:type'][content='image/png']"
     assert_select "meta[name='twitter:card'][content='summary_large_image']"
+    assert_select "link[rel='image_src'][href$='/social-banner.png']"
     assert_select ".metric-label", "Total Gifts"
     assert_select ".metric-label", "Total Gift Givers"
     assert_select ".metric-label", "Dispersion"
     assert_select ".wish-title", "A chiptune in 7/8 time"
+  end
 
-    get social_banner_path
+  test "social banner supports both GET and HEAD requests and does not block non-modern crawler user agents" do
+    get "/social-banner.png", headers: { "HTTP_USER_AGENT" => "com.apple.LPLinkMetadataProvider/1.0" }
     assert_response :success
     assert_equal "image/png", response.media_type
     assert_match(/max-age=900/, response.headers["Cache-Control"])
+
+    head "/social-banner.png", headers: { "HTTP_USER_AGENT" => "com.apple.LPLinkMetadataProvider/1.0" }
+    assert_response :success
+    assert_equal "image/png", response.media_type
+
+    get root_path, headers: { "HTTP_USER_AGENT" => "com.apple.LPLinkMetadataProvider/1.0" }
+    assert_response :success
   end
 
   test "gifts gallery and gift show page render" do

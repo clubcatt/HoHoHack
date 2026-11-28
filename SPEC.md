@@ -24,6 +24,8 @@ Unlike traditional 1-to-1 secret santa game jams, the collective goals are:
   - Custom domain `hohohack.com` mapped directly to the Cloud Run service via `gcloud beta run domain-mappings` (`A` records `216.239.32.21 / 34.21 / 36.21 / 38.21` and `AAAA` records `2001:4860:4802:32::15 / 34::15 / 36::15 / 38::15` proxied through Cloudflare with Full SSL).
   - Cloudflare Single Redirect rule (`301`) redirects `https://www.hohohack.com/*` -> `https://hohohack.com/*`.
   - Dynamic HTML pages are served with `Cache-Control: max-age=0, private, must-revalidate` + `ETag` to prevent stale views, while fingerprinted static assets are cached for 1 year and `/social-banner.png` uses a 15-minute `s-maxage=900` TTL.
+- **Social Link Preview Banner (`/social-banner.png`)**:
+  - Served directly from `public/social-banner.png` (`1920x1080`, 15-minute cache TTL) with clean OpenGraph (`og:image`, `og:image:secure_url`, `og:image:type="image/png"`, `og:image:width="1920"`, `og:image:height="1080"`), Twitter (`twitter:card="summary_large_image"`), and Apple Messages (`<link rel="image_src">`, `<link rel="apple-touch-icon">`, and no `allow_browser` User-Agent blocking) compatibility.
 - **Authentication & Community Integration**:
   - **Discord OAuth2** (`identify` scope) for passwordless login (`/auth/discord` -> `/auth/discord/callback`).
   - **Discord Role Sync** targeting the `#allegro` server (Guild ID: `993415281244393504`) with role prefix `HHH <Achievement Name>`.
