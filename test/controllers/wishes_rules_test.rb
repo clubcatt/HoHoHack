@@ -8,8 +8,8 @@ class WishesRulesTest < ActionDispatch::IntegrationTest
     post dev_login_path(user_id: @user.id)
   end
 
-  test "enforces maximum of 5 wishes per user and renders dotted empty state" do
-    5.times do |i|
+  test "enforces maximum of 6 wishes per user and renders dotted empty state" do
+    6.times do |i|
       assert_difference("Wish.count", 1) do
         post wishes_path, params: { wish: { text: "Atomic wish ##{i + 1}" } }
       end
@@ -17,10 +17,10 @@ class WishesRulesTest < ActionDispatch::IntegrationTest
 
     get new_wish_path
     assert_response :success
-    assert_select ".wish-limit-empty-state", text: /You have submitted your maximum 5 wishes\./
+    assert_select ".wish-limit-empty-state", text: /You have submitted your maximum 6 wishes\./
 
     assert_no_difference("Wish.count") do
-      post wishes_path, params: { wish: { text: "A 6th wish over the limit" } }
+      post wishes_path, params: { wish: { text: "A 7th wish over the limit" } }
     end
   end
 

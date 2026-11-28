@@ -11,12 +11,16 @@
     <meta property="og:description" content="A collaborative, communal holiday hackathon running Dec 1 – Dec 25. Add your wishes to the communal wishlist and make gifts together!">
     <meta property="og:url" content="<%= request.original_url %>">
     <meta property="og:image" content="<%= banner_url %>">
+    <meta property="og:image:secure_url" content="<%= banner_url %>">
+    <meta property="og:image:type" content="image/png">
     <meta property="og:image:width" content="1920">
     <meta property="og:image:height" content="1080">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="<%= content_for(:title) || 'Ho Ho Hack!' %>">
     <meta name="twitter:description" content="A collaborative, communal holiday hackathon running Dec 1 – Dec 25. Add your wishes to the communal wishlist and make gifts together!">
     <meta name="twitter:image" content="<%= banner_url %>">
+    <link rel="image_src" href="<%= banner_url %>">
+    <link rel="apple-touch-icon" href="<%= banner_url %>">
     <meta name="theme-color" content="#0b1d14">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>

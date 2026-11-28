@@ -1,6 +1,6 @@
 class Wish < ApplicationRecord
   STATUSES = %w[active hidden disabled].freeze
-  MAX_PER_USER = 5
+  MAX_PER_USER = 6
   DELETION_WINDOW = 24.hours
 
   belongs_to :user

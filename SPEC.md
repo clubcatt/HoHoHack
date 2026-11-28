@@ -1,7 +1,7 @@
 # Ho Ho Hack 2026 — Web Application Specification
 
 ## 1. Overview & Core Concept
-Ho Ho Hack is a collaborative, communal hackathon running from **December 1st through December 25th (ending Christmas morning)**. Participants submit up to **5 atomic wishes** into a shared wishlist (open until the final 2 weeks) and act as "worker elves" creating gifts (games, music, art, shaders, etc.) that fulfill one or more wishes.
+Ho Ho Hack is a collaborative, communal hackathon running from **December 1st through December 25th (ending Christmas morning)**. Participants submit up to **6 atomic wishes** into a shared wishlist (open until the final 2 weeks) and act as "worker elves" creating gifts (games, music, art, shaders, etc.) that fulfill one or more wishes.
 
 Unlike traditional 1-to-1 secret santa game jams, the collective goals are:
 1. **Maximize Total Gifts**: Produce lightweight, frequent gifts.
@@ -10,21 +10,28 @@ Unlike traditional 1-to-1 secret santa game jams, the collective goals are:
 
 ---
 
-## 2. Technology Stack & Infrastructure
-- **Application Framework**: Ruby on Rails (minimal configuration + ActiveStorage + ActionCable/Turbo for live leaderboard updates).
-- **Hosting**: Google Cloud Run (containerized via Rails Dockerfile).
-  - **Active Event Scaling**: Configured with `--min-instances=1` during the active hackathon window (Dec 1 – Dec 25) to ensure zero cold-start latency (~10–30 ms response times), and `--min-instances=0` post-event.
-- **CDN & Edge Caching**: Cloudflare in front of Cloud Run (`hohohack.com`).
-- **Database**: PostgreSQL (or SQLite with Litestream / Cloud SQL).
-- **File Storage (Screenshots Only)**: Google Cloud Storage or Cloudflare R2 via Rails ActiveStorage.
+## 2. Technology Stack & Deployment Infrastructure
+- **Application Framework**: Ruby on Rails 8.1 (`ruby 4.0.10`, SQLite3, ActiveStorage, Minitest).
+- **Google Cloud Project**: Dedicated `hohohack` GCP project (`projectNumber: 999524448394`, region `us-central1`).
+- **Compute Hosting**: **Google Cloud Run** (`Gen2` execution environment, containerized via `Dockerfile`).
+  - **Active Event Scaling**: Deployed with `--min-instances=1 --max-instances=1` during the active hackathon window (Dec 1 – Dec 25) to guarantee zero cold-start latency (~15–30 ms response times) and single-writer consistency for SQLite, and `--min-instances=0` post-event.
+- **Database & File Persistence (`gs://hohohack-storage`)**:
+  - Single multi-year Google Cloud Storage bucket (`gs://hohohack-storage`) partitioned by event year (`/${EVENT_YEAR}/...`, e.g., `/2026/`).
+  - **Database Replication (Litestream)**: SQLite runs on the container's local filesystem (`/rails/storage/production.sqlite3`) and is continuously replicated (`sync-interval: 1s`) to `gs://hohohack-storage/2026/db/production.sqlite3` via `litestream replicate` in `bin/docker-entrypoint` (auto-restoring on container startup via `litestream restore -if-db-not-exists -if-replica-exists`).
+  - **Uploaded Screenshots (Cloud Run GCS Volume Mount)**: `gs://hohohack-storage` is mounted into the container at `/mnt/gcs`, with `ACTIVE_STORAGE_ROOT=/mnt/gcs/2026/uploads` persisting all uploaded gift screenshots across container revisions.
+- **Domain, DNS, & Edge CDN (`hohohack.com`)**:
+  - Registered on **Namecheap**, delegated to **Cloudflare** nameservers (`asa.ns.cloudflare.com`, `mustafa.ns.cloudflare.com`).
+  - Custom domain `hohohack.com` mapped directly to the Cloud Run service via `gcloud beta run domain-mappings` (`A` records `216.239.32.21 / 34.21 / 36.21 / 38.21` and `AAAA` records `2001:4860:4802:32::15 / 34::15 / 36::15 / 38::15` proxied through Cloudflare with Full SSL).
+  - Cloudflare Single Redirect rule (`301`) redirects `https://www.hohohack.com/*` -> `https://hohohack.com/*`.
+  - Dynamic HTML pages are served with `Cache-Control: max-age=0, private, must-revalidate` + `ETag` to prevent stale views, while fingerprinted static assets are cached for 1 year and `/social-banner.png` uses a 15-minute `s-maxage=900` TTL.
 - **Authentication & Community Integration**:
-  - **Discord OAuth2** (`identify` scope) for passwordless login.
-  - **Discord Role Sync** targeting the `#allegro` server (Guild ID: `993415281244393504`).
-  - Users can opt out of Discord badge/role syncing, and admins can revoke roles at any time.
+  - **Discord OAuth2** (`identify` scope) for passwordless login (`/auth/discord` -> `/auth/discord/callback`).
+  - **Discord Role Sync** targeting the `#allegro` server (Guild ID: `993415281244393504`) with role prefix `HHH <Achievement Name>`.
+  - Users can opt out of Discord badge/role syncing in Account Settings, and admins can revoke roles at any time.
 - **Secrets & Environment Isolation**:
-  - Local credentials reside strictly outside the Git repository at `~/.config/hohohack/.env` (`chmod 600`), preventing accidental commits or Docker build context leakage.
+  - Local credentials reside strictly outside the Git repository at `~/.config/hohohack/.env` and `~/.config/hohohack/cloudrun.env.yml` (`chmod 600`), preventing accidental commits or Docker build context leakage.
   - The `test` environment (`RAILS_ENV=test`) never loads `~/.config/hohohack/.env` and never receives sample seed data.
-  - Live Discord role mutations in `DiscordRoleSyncService` are disabled by default in `development` and `test` (`DiscordRoleSyncService.live_sync_enabled?` is only active in `production` or when `DISCORD_SYNC_ENABLED=true` is explicitly passed).
+  - Live Discord role mutations in `DiscordRoleSyncService` are disabled by default (`DiscordRoleSyncService.live_sync_enabled?` requires `DISCORD_SYNC_ENABLED=true`).
 
 ---
 
@@ -98,9 +105,9 @@ Displayed in a 3-column card grid below the leaderboard. Each card shows a Font 
 - **Filtering**: Filter gifts by a specific wish, by creator `@handle`, or sort by newest / most `"Ho Ho! 👍"` reactions.
 
 ### 6.3 My Wishes (`GET /wishes/new`, `POST /wishes`, `DELETE /wishes/:id`)
-- **Hard Cap of 5 Wishes per Participant**:
-  - When a participant has fewer than 5 wishes, displays the centered `2/3`-width **Golden Ticket** wish creation box (*Grenze Gotisch* header & button, auto-expanding *Tangerine* script input with typing sparkles, and italic notice *"Wishes cannot be modified after submission."*).
-  - Once a participant reaches 5 wishes, the Golden Ticket form is replaced by an empty state container (thick dotted light outline, no background fill, centered text: `"You have submitted your maximum 5 wishes."`).
+- **Hard Cap of 6 Wishes per Participant**:
+  - When a participant has fewer than 6 wishes, displays the centered `2/3`-width **Golden Ticket** wish creation box (*Grenze Gotisch* header & button, auto-expanding *Tangerine* script input with typing sparkles, and italic notice *"Wishes cannot be modified after submission."*).
+  - Once a participant reaches 6 wishes, the Golden Ticket form is replaced by an empty state container (thick dotted light outline, no background fill, centered text: `"You have submitted your maximum 6 wishes."`).
 - **User's Submitted Wishes List & Deletion Rules**:
   - Below the box, displays the user's submitted wishes and their gift fulfillment counts.
   - **Deletion Policy**: A participant can delete one of their wishes (allowing them to create a replacement wish) **only if**:

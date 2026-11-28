@@ -1,10 +1,10 @@
 <p class="wish-page-intro">
-  You can submit 5 wishes. You have submitted <%= @my_wishes.size %> so far.
+  You can submit 6 wishes. You have submitted <%= @my_wishes.size %> so far.
 </p>
 
 <% if @my_wishes.size >= Wish::MAX_PER_USER %>
   <div class="wish-limit-empty-state">
-    You have submitted your maximum 5 wishes.
+    You have submitted your maximum 6 wishes.
   </div>
 <% else %>
   <div class="golden-ticket-panel">
