@@ -6,9 +6,9 @@ class UserAchievement < ApplicationRecord
       description: "First 32 people to submit an early gift."
     },
     {
-      key: "grand_giver",
-      name: "Grand Giver",
-      description: "Created a gift that resulted in all wishes on the communal wishlist being fulfilled."
+      key: "dreamer",
+      name: "Dreamer",
+      description: "Submitted a wish to the communal wishlist that became locked in."
     },
     {
       key: "gift_giver",
@@ -19,6 +19,11 @@ class UserAchievement < ApplicationRecord
       key: "gift_manufacturer",
       name: "Gift Manufacturer",
       description: "Submitted at least 10 gifts."
+    },
+    {
+      key: "i_made_a_game",
+      name: "Game Giver",
+      description: "Created a gift that is a video game or interactive experience."
     },
     {
       key: "joy_spreader",
@@ -36,9 +41,9 @@ class UserAchievement < ApplicationRecord
       description: "Your gift maximally reduced the dispersion."
     },
     {
-      key: "i_made_a_game",
-      name: "Game Giver",
-      description: "Created a gift that is a video game or interactive experience."
+      key: "grand_giver",
+      name: "Grand Giver",
+      description: "Created a gift that resulted in all wishes on the communal wishlist being fulfilled."
     }
   ].freeze
 

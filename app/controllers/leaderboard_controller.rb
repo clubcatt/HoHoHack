@@ -32,6 +32,7 @@ class LeaderboardController < ApplicationController
   end
 
   def about
+    AchievementEvaluator.evaluate_dreamers!
     achievements_by_key = UserAchievement.includes(:user).order(:awarded_at).group_by(&:achievement_key)
     @achievements = UserAchievement::DEFINITIONS.map do |defn|
       holders = (achievements_by_key[defn[:key]] || []).map { |ua| "@#{ua.user.handle}" }.uniq

@@ -66,13 +66,14 @@ Displayed in a 3-column card grid below the leaderboard. Each card shows a Font 
 | Achievement Title | Criteria / Description |
 | :--- | :--- |
 | **Early Giver** | First 32 people to submit an early gift. |
-| **Grand Giver** | Created a gift that resulted in all wishes on the communal wishlist being fulfilled. |
+| **Dreamer** | Submitted a wish to the communal wishlist that became locked in. |
 | **Gift Giver** | Submitted at least one gift. |
 | **Gift Manufacturer** | Submitted at least 10 gifts. |
+| **Game Giver** | Created a gift that is a video game or interactive experience. |
 | **Joy Spreader** | Fulfilled every wish on the leaderboard at least once. |
 | **Popular Kid** | One of your wishes has received more than 10 gifts. |
 | **Balancer** | Your gift maximally reduced the dispersion. |
-| **Game Giver** | Created a gift that is a video game or interactive experience. |
+| **Grand Giver** | Created a gift that resulted in all wishes on the communal wishlist being fulfilled. |
 
 ---
 

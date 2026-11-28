@@ -170,36 +170,42 @@ from @<%= current_user.handle %></div>
           </div>
 
           <div id="wish-picker-list" class="wish-picker-unified-list">
-            <% @wishes.each_with_index do |wish, idx| %>
-              <% is_checked = @preselected_wish_ids.include?(wish.id) %>
-              <% is_favorited = @favorited_wish_ids.include?(wish.id) %>
-              <div class="wish-picker-item <%= 'selected' if is_checked %>"
-                   data-orig-index="<%= idx %>"
-                   data-favorites="<%= is_favorited %>"
-                   data-search="<%= "#{wish.text} @#{wish.user.handle}".downcase %>">
-                <label class="wish-picker-label">
-                  <input type="checkbox"
-                         name="wish_ids[]"
-                         value="<%= wish.id %>"
-                         class="wish-checkbox"
-                         <%= "checked" if is_checked %>>
-                  <span style="flex: 1;">
-                    <strong><%= wish.text %></strong>
-                    <span class="wish-author">@<%= wish.user.handle %></span>
-                  </span>
-                  <% if is_favorited %>
-                    <i class="fa-solid fa-heart" style="color: var(--cherry-red); font-size: 0.8rem;" title="Favorite"></i>
-                  <% end %>
-                  <span class="badge"><%= wish.fulfillments_count %> <%= "gift".pluralize(wish.fulfillments_count) %></span>
-                </label>
-                <div class="wish-picker-note">
-                  <input type="text"
-                         name="wish_notes[<%= wish.id %>]"
-                         value="<%= existing_notes[wish.id] %>"
-                         class="form-input"
-                         placeholder="Optional note on how this wish was fulfilled...">
-                </div>
+            <% if @wishes.empty? %>
+              <div style="text-align: center; color: var(--text-muted); padding: 1.5rem; font-size: 0.85rem; font-style: italic;">
+                No wishes have been added to the communal wishlist yet.
               </div>
+            <% else %>
+              <% @wishes.each_with_index do |wish, idx| %>
+                <% is_checked = @preselected_wish_ids.include?(wish.id) %>
+                <% is_favorited = @favorited_wish_ids.include?(wish.id) %>
+                <div class="wish-picker-item <%= 'selected' if is_checked %>"
+                     data-orig-index="<%= idx %>"
+                     data-favorites="<%= is_favorited %>"
+                     data-search="<%= "#{wish.text} @#{wish.user.handle}".downcase %>">
+                  <label class="wish-picker-label">
+                    <input type="checkbox"
+                           name="wish_ids[]"
+                           value="<%= wish.id %>"
+                           class="wish-checkbox"
+                           <%= "checked" if is_checked %>>
+                    <span style="flex: 1;">
+                      <strong><%= wish.text %></strong>
+                      <span class="wish-author">@<%= wish.user.handle %></span>
+                    </span>
+                    <% if is_favorited %>
+                      <i class="fa-solid fa-heart" style="color: var(--cherry-red); font-size: 0.8rem;" title="Favorite"></i>
+                    <% end %>
+                    <span class="badge"><%= wish.fulfillments_count %> <%= "gift".pluralize(wish.fulfillments_count) %></span>
+                  </label>
+                  <div class="wish-picker-note">
+                    <input type="text"
+                           name="wish_notes[<%= wish.id %>]"
+                           value="<%= existing_notes[wish.id] %>"
+                           class="form-input"
+                           placeholder="Optional note on how this wish was fulfilled...">
+                  </div>
+                </div>
+              <% end %>
             <% end %>
           </div>
         </div>

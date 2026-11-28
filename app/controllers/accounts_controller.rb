@@ -3,6 +3,7 @@ class AccountsController < ApplicationController
 
   def show
     @user = current_user
+    AchievementEvaluator.evaluate_dreamers!(@user.wishes)
     @my_wishes = @user.wishes.order(created_at: :desc)
     @my_gifts = @user.gifts.includes(gift_wishes: :wish).order(created_at: :desc)
     @favorited_wishes = @user.favorited_wishes.includes(:user).order(fulfillments_count: :asc)

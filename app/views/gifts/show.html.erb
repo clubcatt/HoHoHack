@@ -5,48 +5,90 @@
   <% end %>
 </div>
 
+<%
+  recipient_handles = @gift.gift_wishes.map { |gw| gw.wish.user.handle }.uniq
+  recipient_links = recipient_handles.map do |handle|
+    link_to("@#{handle}", gifts_path(user: handle), style: "text-decoration: underline;")
+  end
+%>
+
 <article class="gift-card">
   <div class="gift-header">
     <div>
       <h1 class="gift-title"><%= @gift.title %></h1>
       <div class="gift-meta">
         Crafted by <%= link_to "@#{@gift.user.handle}", gifts_path(user: @gift.user.handle), style: "text-decoration: underline;" %>
+        <% if recipient_links.any? %>
+          for <%= raw recipient_links.to_sentence %>
+        <% end %>
         &bull; <%= @gift.created_at.strftime("%b %-d, %Y") %>
         <% if @gift.draft? %>
           &bull; <span class="badge" style="color: #fbbf24;">Draft</span>
         <% end %>
         <% if @gift.is_game? %>
-          &bull; <span class="badge">Video Game / Interactive</span>
+          &bull; <span class="badge">Game</span>
         <% end %>
       </div>
     </div>
+
     <% if @gift.external_url.present? %>
-      <%= link_to @gift.external_url, target: "_blank", rel: "noopener", class: "btn btn-sm btn-primary" do %>
-        <i class="fa-solid fa-arrow-up-right-from-square"></i> Open Link
-      <% end %>
+      <div class="gift-link-top-right">
+        <%= link_to @gift.external_url, target: "_blank", rel: "noopener", class: "gift-view-btn" do %>
+          <span>Check Out the Gift</span>
+          <i class="fa-solid fa-arrow-up-right-from-square"></i>
+        <% end %>
+        <%= link_to @gift.external_url, @gift.external_url, target: "_blank", rel: "noopener", class: "gift-link-url" %>
+      </div>
     <% end %>
   </div>
 
   <% if @gift.screenshots.attached? %>
-    <%= link_to url_for(@gift.primary_screenshot), target: "_blank", rel: "noopener" do %>
-      <%= image_tag url_for(@gift.primary_screenshot), class: "gift-hero-image", alt: @gift.title %>
-    <% end %>
-
-    <% if @gift.screenshots.count > 1 %>
-      <div class="gift-screenshots">
-        <% @gift.screenshots.each do |shot| %>
-          <% next if shot == @gift.primary_screenshot %>
+    <%
+      all_shots = @gift.screenshots.to_a
+      primary = @gift.primary_screenshot
+      ordered_shots = [primary] + all_shots.reject { |s| s == primary }
+    %>
+    <div class="gift-carousel" id="gift-carousel">
+      <% ordered_shots.each_with_index do |shot, idx| %>
+        <div class="gift-carousel-slide <%= 'active' if idx == 0 %>" data-slide-idx="<%= idx %>">
           <%= link_to url_for(shot), target: "_blank", rel: "noopener" do %>
-            <%= image_tag url_for(shot), class: "gift-screenshot", alt: @gift.title %>
+            <%= image_tag url_for(shot), class: "gift-hero-image", alt: "#{@gift.title} screenshot #{idx + 1}" %>
           <% end %>
-        <% end %>
-      </div>
-    <% end %>
+        </div>
+      <% end %>
+
+      <% if ordered_shots.size > 1 %>
+        <button type="button" class="gift-carousel-btn prev" id="carousel-prev" aria-label="Previous image">
+          <i class="fa-solid fa-chevron-left"></i>
+        </button>
+        <button type="button" class="gift-carousel-btn next" id="carousel-next" aria-label="Next image">
+          <i class="fa-solid fa-chevron-right"></i>
+        </button>
+        <div class="gift-carousel-dots">
+          <% ordered_shots.each_with_index do |_, idx| %>
+            <button type="button" class="gift-carousel-dot <%= 'active' if idx == 0 %>" data-dot-idx="<%= idx %>" aria-label="Image <%= idx + 1 %>"></button>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
   <% end %>
 
-  <% if @gift.notes.present? %>
-    <div class="gift-notes"><%= @gift.notes %></div>
-  <% end %>
+  <div class="gift-notes-row">
+    <div class="gift-notes" style="flex: 1;"><%= @gift.notes %></div>
+    <div style="flex-shrink: 0;">
+      <% if logged_in? %>
+        <%= button_to toggle_like_gift_path(@gift), method: :post, class: "discord-reaction-btn #{@is_liked ? 'active' : ''}" do %>
+          <span>Ho Ho! 👍</span>
+          <span class="discord-reaction-count"><%= @gift.likes_count %></span>
+        <% end %>
+      <% else %>
+        <%= link_to discord_login_path, class: "discord-reaction-btn", title: "Sign in to react" do %>
+          <span>Ho Ho! 👍</span>
+          <span class="discord-reaction-count"><%= @gift.likes_count %></span>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
 
   <div class="gift-wishes-box">
     <div class="section-title" style="margin-bottom: 0.35rem; font-size: 0.7rem;">Fulfilled Wishes (<%= @gift.gift_wishes.size %>)</div>
@@ -60,18 +102,34 @@
       </div>
     <% end %>
   </div>
-
-  <div class="gift-footer">
-    <% if logged_in? %>
-      <%= button_to toggle_like_gift_path(@gift), method: :post, class: "discord-reaction-btn #{@is_liked ? 'active' : ''}" do %>
-        <span>Ho Ho! 👍</span>
-        <span class="discord-reaction-count"><%= @gift.likes_count %></span>
-      <% end %>
-    <% else %>
-      <%= link_to discord_login_path, class: "discord-reaction-btn", title: "Sign in to react" do %>
-        <span>Ho Ho! 👍</span>
-        <span class="discord-reaction-count"><%= @gift.likes_count %></span>
-      <% end %>
-    <% end %>
-  </div>
 </article>
+
+<% if @gift.screenshots.count > 1 %>
+  <script>
+    (function() {
+      var slides = document.querySelectorAll(".gift-carousel-slide");
+      var dots = document.querySelectorAll(".gift-carousel-dot");
+      var prevBtn = document.getElementById("carousel-prev");
+      var nextBtn = document.getElementById("carousel-next");
+      var current = 0;
+
+      function showSlide(index) {
+        current = (index + slides.length) % slides.length;
+        slides.forEach(function(s, idx) {
+          s.classList.toggle("active", idx === current);
+        });
+        dots.forEach(function(d, idx) {
+          d.classList.toggle("active", idx === current);
+        });
+      }
+
+      if (prevBtn) prevBtn.addEventListener("click", function() { showSlide(current - 1); });
+      if (nextBtn) nextBtn.addEventListener("click", function() { showSlide(current + 1); });
+      dots.forEach(function(dot) {
+        dot.addEventListener("click", function() {
+          showSlide(parseInt(dot.getAttribute("data-dot-idx"), 10));
+        });
+      });
+    })();
+  </script>
+<% end %>

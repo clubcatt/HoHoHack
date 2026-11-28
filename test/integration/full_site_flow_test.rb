@@ -35,4 +35,34 @@ class FullSiteFlowTest < ActionDispatch::IntegrationTest
     assert_select ".gift-title", "Winter Synth"
     assert_select ".discord-reaction-btn", /Ho Ho!/
   end
+
+  test "all views render safely when database is completely empty on initial production launch" do
+    GiftLike.destroy_all
+    GiftWish.destroy_all
+    Gift.destroy_all
+    WishFavorite.destroy_all
+    Wish.destroy_all
+    UserAchievement.destroy_all
+
+    get root_path
+    assert_response :success
+    assert_select ".metric-value", "0.00"
+
+    get gifts_path
+    assert_response :success
+
+    get about_path
+    assert_response :success
+
+    post dev_login_path(user_id: @user.id)
+
+    get new_wish_path
+    assert_response :success
+
+    get new_gift_path
+    assert_response :success
+
+    get account_path
+    assert_response :success
+  end
 end

@@ -96,6 +96,28 @@ class AchievementEvaluatorTest < ActiveSupport::TestCase
     assert_includes @alice.user_achievements.pluck(:achievement_key), "i_made_a_game"
   end
 
+  test "awards dreamer when a wish becomes locked either via gift fulfillment or after 24 hours" do
+    charlie = User.create!(discord_id: "u_charlie", handle: "charlie")
+    fresh_wish = Wish.create!(user: charlie, text: "A fresh unlocked wish")
+
+    AchievementEvaluator.evaluate_dreamers!(charlie.wishes)
+    assert_not_includes charlie.user_achievements.pluck(:achievement_key), "dreamer"
+
+    # After 24 hours pass, wish is locked and awards Dreamer
+    travel 25.hours do
+      AchievementEvaluator.evaluate_dreamers!(charlie.wishes)
+      assert_includes charlie.user_achievements.reload.pluck(:achievement_key), "dreamer"
+    end
+
+    # Or if fulfilled by a gift within 24 hours, wish is immediately locked and awards Dreamer
+    dana = User.create!(discord_id: "u_dana", handle: "dana")
+    fulfilled_wish = Wish.create!(user: dana, text: "Wish fulfilled right away")
+    gift = create_gift_for(@alice, [fulfilled_wish])
+    AchievementEvaluator.evaluate_after_gift!(gift)
+
+    assert_includes dana.user_achievements.reload.pluck(:achievement_key), "dreamer"
+  end
+
   private
 
   def create_gift_for(user, wishes, title: "Sample Gift", is_game: false)

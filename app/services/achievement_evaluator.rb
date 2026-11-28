@@ -52,5 +52,16 @@ class AchievementEvaluator
     if published_gifts.where(is_game: true).exists?
       UserAchievement.award!(giver, "i_made_a_game")
     end
+
+    # 9. Dreamer: Wish author gets Dreamer when their wish gets locked in (either via gift fulfillment or after 24 hours)
+    evaluate_dreamers!
+  end
+
+  def self.evaluate_dreamers!(scope = Wish.includes(:user))
+    scope.find_each do |wish|
+      next if wish.deletable_by_owner?
+
+      UserAchievement.award!(wish.user, "dreamer")
+    end
   end
 end
