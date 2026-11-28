@@ -1,0 +1,182 @@
+# Ho Ho Hack 2026 — Web Application Specification
+
+## 1. Overview & Core Concept
+Ho Ho Hack is a collaborative, communal hackathon running from **December 1st through December 25th (ending Christmas morning)**. Participants submit atomic wishes into a shared wishlist (~5 wishes per participant, open until the final 2 weeks) and act as "worker elves" creating gifts (games, music, art, recipes, shaders, etc.) that fulfill one or more wishes.
+
+Unlike traditional 1-to-1 secret santa game jams, the collective goals are:
+1. **Maximize Total Gifts**: Produce lightweight, frequent gifts.
+2. **Minimize Dispersion**: Keep fulfillment evenly distributed across all wishes on the leaderboard (standard deviation approaching `0.00`).
+3. **Ensure 100% Wish Coverage**: Make sure every wish on the communal list gets fulfilled at least once.
+
+---
+
+## 2. Technology Stack & Infrastructure
+- **Application Framework**: Ruby on Rails (minimal configuration + ActiveStorage + ActionCable/Turbo for live leaderboard updates).
+- **Hosting**: Google Cloud Run (containerized via Rails Dockerfile).
+  - **Active Event Scaling**: Configured with `--min-instances=1` during the active hackathon window (Dec 1 – Dec 25) to ensure zero cold-start latency (~10–30 ms response times), and `--min-instances=0` post-event.
+- **CDN & Edge Caching**: Cloudflare in front of Cloud Run (`hohohack.com`).
+- **Database**: PostgreSQL (or SQLite with Litestream / Cloud SQL).
+- **File Storage (Screenshots Only)**: Google Cloud Storage or Cloudflare R2 via Rails ActiveStorage.
+- **Authentication & Community Integration**:
+  - **Discord OAuth2** (`identify` scope) for passwordless login.
+  - **Discord Role Sync** targeting the `#allegro` server (Guild ID: `993415281244393504`).
+  - Users can opt out of Discord badge/role syncing, and admins can revoke roles at any time.
+
+---
+
+## 3. Gifts & Upload Policy ("Link-Only + Screenshots")
+To keep hosting costs at ~$0.00/month and eliminate large binary bandwidth overhead:
+- **External Links for Deliverables**: All game binaries, source code, audio tracks, videos, or interactive builds are hosted externally (e.g., itch.io, GitHub Releases, YouTube, SoundCloud, Shadertoy, Google Drive, or `#allegro` Discord threads) and linked via URL on the gift.
+- **Screenshots Hosted on Platform**: Participants can upload 1–3 image screenshots/thumbnails (e.g., `.png`, `.jpg`, `.gif`, `.webp`, capped at ~5 MB per image) directly to the platform via ActiveStorage to visually showcase their gift.
+
+---
+
+## 4. Front-End Interface & Leaderboard
+
+### Theme & Visual Style
+- Clean, minimal layout without visual bloat.
+- **Dark Mode by default**: Deep pine green palette (`#0b1d14` background, `#12291e` card/table surfaces).
+- **Theme Switcher**: Minimal macOS-style pill toggle switch in the header with an embedded sun/moon icon inside the sliding thumb.
+
+### Top Summary Metrics (3-Column Grid)
+1. **Total Gifts** (Left): Count of all gifts fulfilled across wishes.
+2. **Total Gift Givers** (Middle): Count of unique participants who have provided at least one gift.
+3. **Dispersion** (Right): Standard deviation of fulfillment counts across all wishes (closer to `0.00` is better).
+
+### Communal Wishlist Leaderboard
+- **Two-Column Table**:
+  - **Left Column (`WISH`)**: The wish text and the author's `@handle`.
+  - **Right Column (`FULFILLMENT`)**: Header left-aligned to the left edge of the tick bars. Displays a horizontal row of narrow vertical tick bars (`6px × 22px`, GitHub status style) followed by the numeric fulfillment count.
+- **Ordering / Filter Options**:
+  1. *Most fulfilled wishes* (default)
+  2. *Least fulfilled wishes*
+  3. *Most recently fulfilled wishes* (ordered by latest gift timestamp, then fulfillment count)
+  4. *Most fulfilled user (by their wishes)*
+  5. *Least fulfilled user (by their wishes)*
+
+---
+
+## 5. Achievements & Discord Badges
+Displayed in a 3-column card grid below the leaderboard. Each card shows a Font Awesome trophy icon (`fa-solid fa-trophy`), bold title, description paragraph, and the list of `@handles` who have earned it.
+
+| Achievement Title | Criteria / Description |
+| :--- | :--- |
+| **Early giver** | First 10 people to submit an early gift. |
+| **Grand Giver** | Created a gift that resulted in all wishes on the communal wishlist being fulfilled. |
+| **Gift giver** | Submitted at least one gift. |
+| **Gift Manufacturer** | Submitted at least 10 gifts. |
+| **Joy spreader** | Fulfilled every wish on the leaderboard at least once. |
+| **Popular kid** | One of your wishes has received more than 10 gifts. |
+| **Balancer** | Your gift maximally reduced the dispersion. |
+
+---
+
+## 6. Application Views & Page Map
+
+### 6.1 Communal Wishlist (`GET /`) — Homepage
+- **Header & Navigation**: Links to *Communal Wishlist*, *Wishes & Gifts*, *Submit Wishes*, *Submit a Gift*, *Account / Login with Discord*, plus the dark/light pill switch.
+- **Top Metrics Grid**: *Total Gifts*, *Total Gift Givers*, and *Dispersion*.
+- **Wishlist Table**:
+  - Ordering dropdown (*Most fulfilled*, *Least fulfilled*, *Most recently fulfilled*, *Most fulfilled user*, *Least fulfilled user*, plus a filter for *"Bookmarked / My Saved Wishes"*).
+  - **Bookmark / Favorite Action**: Logged-in users can click a subtle bookmark/star toggle next to any wish to add it to their personal **"To-Make / Saved Wishes"** list for when they are ready to create a gift.
+  - Clicking a wish jumps to (or filters) the *Wishes & Gifts* view showing all gifts that fulfilled that wish.
+- **Achievements Grid**: 3-column trophy cards at the bottom.
+
+### 6.2 Wishes & Gifts Gallery (`GET /gifts`)
+- Visual feed / gallery of all submitted gifts alongside the wishes they fulfilled.
+- **Each Gift Card Displays**:
+  - Thumbnail screenshot(s) (click to view full size), gift title, creator `@handle`, and timestamp.
+  - Optional external link button (itch.io, GitHub, YouTube, SoundCloud, etc.) and general gift notes.
+  - **Fulfilled Wishes Breakdown**: List of the tagged wishes this gift fulfilled, plus any specific per-wish notes the creator wrote showing *how* they incorporated that wish.
+  - **Discord-Style Reaction Pill**: A `"Ho Ho! 👍 14"` reaction button styled like a Discord message reaction pill (rounded border, subtle active highlight when the current user has clicked it, live counter).
+- **Filtering**: Filter gifts by a specific wish, by creator `@handle`, or sort by newest / most `"Ho Ho! 👍"` reactions.
+
+### 6.3 Submit Wishes (`GET /wishes/new`, `POST /wishes`)
+- **Clear Warning Banner**:
+  - *"Wishes are final once submitted and cannot be edited later. However, you can hide, disable, or delete your wish at any time if you change your mind."*
+- **Form**:
+  - Clean text input to submit atomic wishes (with a counter showing their current wishes submitted, e.g., recommended ~5).
+- **User's Submitted Wishes List**:
+  - Below the input, displays the user's existing wishes with their current fulfillment count and quick controls to **Hide / Disable** (removes from active communal board without breaking existing gift links) or **Delete**.
+
+### 6.4 Submit a Gift (`GET /gifts/new`, `POST /gifts`, `GET /gifts/:id/edit`, `PATCH /gifts/:id`)
+- Unlike wishes, **Gifts can be edited at any time** by their creator.
+- **Gift Details**:
+  - Title, general notes/description, optional `external_url`, and 1–3 screenshot image uploads.
+- **Interactive Wish Selector**:
+  - Searchable, filterable list of all active communal wishes.
+  - Quick-filter tabs right inside the picker:
+    - *All Wishes*
+    - *Bookmarked / My Saved Wishes* (from the user's favorites!)
+    - *Least Fulfilled (Needs Love)*
+    - *By Author (`@handle`)*
+  - When a user checks/selects a wish to include in their gift, an optional inline note field expands beneath that selected wish (*"How did you incorporate this wish? (optional)"*).
+
+### 6.5 Account & Settings (`GET /account`)
+- **Profile Overview**: Discord avatar, `@handle`, earned achievements, and stats (gifts created, wishes submitted, total `"Ho Ho! 👍"` reactions received).
+- **Discord Settings**:
+  - Toggle switch: *"Sync earned achievement badges/roles to my #allegro Discord profile"* (opt-in / opt-out, immediately adds or removes roles via Discord API).
+- **My Bookmarked Wishes**: Quick view of wishes the user starred/favorited to work on next, with a 1-click *"Create Gift for Selected"* shortcut.
+- **My Wishes & My Gifts Management**:
+  - Manage own wishes (hide/disable/delete).
+  - Manage own gifts (link to edit gift title, URL, screenshots, or tagged wishes).
+
+---
+
+## 7. Core Data Schema
+
+### `users`
+- `id` (PK)
+- `discord_id` (string, unique, indexed)
+- `handle` (string)
+- `avatar_url` (string)
+- `discord_roles_opt_in` (boolean, default: `true` or `false` per preference)
+- `is_admin` (boolean, default: `false`)
+- `created_at`, `updated_at`
+
+### `wishes`
+- `id` (PK)
+- `user_id` (FK -> `users.id`)
+- `text` (string / text — immutable after creation)
+- `status` (string / enum: `active`, `hidden`, `disabled`, default: `active`)
+- `fulfillments_count` (integer counter cache, default: `0`)
+- `last_fulfilled_at` (datetime, nullable)
+- `created_at`, `updated_at`
+
+### `wish_bookmarks` (User's Favorite Wishes to Work On)
+- `id` (PK)
+- `user_id` (FK -> `users.id`)
+- `wish_id` (FK -> `wishes.id`)
+- `created_at`
+- *(Unique index on `[user_id, wish_id]`)*
+
+### `gifts` (Editable by Creator)
+- `id` (PK)
+- `user_id` (FK -> `users.id`)
+- `title` (string)
+- `external_url` (string, nullable — optional if a screenshot or notes already represent the gift, e.g., visual art)
+- `notes` (text, nullable)
+- `likes_count` (integer counter cache for `"Ho Ho! 👍"`, default: `0`)
+- `screenshots` (ActiveStorage attachment: 1–3 images, max 5 MB each)
+- `created_at`, `updated_at`
+
+### `gift_wishes` (Join Table)
+- `id` (PK)
+- `gift_id` (FK -> `gifts.id`)
+- `wish_id` (FK -> `wishes.id`)
+- `notes` (text, nullable — specific note on how this wish was fulfilled in the gift)
+- `created_at`
+
+### `gift_likes` (`"Ho Ho! 👍"` Reactions)
+- `id` (PK)
+- `gift_id` (FK -> `gifts.id`)
+- `user_id` (FK -> `users.id`)
+- `created_at`
+- *(Unique index on `[gift_id, user_id]`)*
+
+### `user_achievements`
+- `id` (PK)
+- `user_id` (FK -> `users.id`)
+- `achievement_key` (string, e.g., `early_giver`, `grand_giver`, `gift_giver`, `gift_manufacturer`, `joy_spreader`, `popular_kid`, `balancer`)
+- `discord_role_synced` (boolean, default: `false`)
+- `awarded_at` (datetime)
