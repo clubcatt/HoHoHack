@@ -91,6 +91,20 @@ a {
   font-size: 0.78rem;
 }
 
+.footer-inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+
+.footer-version {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.72rem;
+  opacity: 0.85;
+}
+
 .footer-link {
   color: #ecfdf5;
   font-weight: 600;
