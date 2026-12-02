@@ -174,14 +174,20 @@ class WishesRulesTest < ActionDispatch::IntegrationTest
   end
 
   test "wish show page renders awaiting authentication empty state before wish is locked" do
-    wish = Wish.create!(user: @user, text: "Brand new unauthenticated wish")
+    wish = Wish.create!(
+      user: @user,
+      text: "Brand new unauthenticated wish",
+      description: "Extra specs before authentication"
+    )
 
     get wish_path(wish)
     assert_response :success
     assert_select ".wish-certificate", count: 0
     assert_select ".wish-pending-state .wish-pending-heading", "Awaiting authentication"
     assert_select ".wish-pending-state .wish-pending-text", /Brand new unauthenticated wish/
-    assert_select ".wish-pending-state .wish-pending-date-label", "Inscribed On"
+    labels = css_select(".wish-pending-state .wish-pending-date-label").map(&:text)
+    assert_equal ["Additional Details", "Inscribed On"], labels
+    assert_select ".wish-pending-state .wish-pending-details-value", "Extra specs before authentication"
     assert_select ".wish-pending-state .wish-pending-date-value", /\d{1,2}:\d{2} [AP]M/
     assert_select ".wish-pending-state .wish-pending-legal", /twenty-four \(24\) hours.*whichever occurs first/i
   end

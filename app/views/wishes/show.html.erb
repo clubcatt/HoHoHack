@@ -135,17 +135,19 @@
         by <%= link_to "@#{@wish.user.handle}", gifts_path(user: @wish.user.handle), style: "text-decoration: underline;" %>
       </div>
 
-      <div class="wish-pending-inscribed">
-        <div class="wish-pending-date-label">Inscribed On</div>
-        <div class="wish-pending-date-value"><%= inscribed_display %></div>
-      </div>
+      <div class="wish-pending-meta">
+        <% if @wish.description.present? %>
+          <div class="wish-pending-field">
+            <div class="wish-pending-date-label">Additional Details</div>
+            <div class="wish-pending-details-value"><%= @wish.description %></div>
+          </div>
+        <% end %>
 
-      <% if @wish.description.present? %>
-        <fieldset class="wish-pending-details-box">
-          <legend class="wish-pending-details-legend">Additional Details</legend>
-          <div class="wish-pending-details-body"><%= @wish.description %></div>
-        </fieldset>
-      <% end %>
+        <div class="wish-pending-field">
+          <div class="wish-pending-date-label">Inscribed On</div>
+          <div class="wish-pending-date-value"><%= inscribed_display %></div>
+        </div>
+      </div>
 
       <p class="wish-pending-legal">
         NOTICE OF PROVISIONAL INSCRIPTION &mdash; This wish has not yet been authenticated and remains eligible for withdrawal by its wishmaker. Authentication and issuance of the official Certificate of Wish Authenticity occur automatically once twenty-four (24) hours have elapsed from the time of inscription, or upon fulfillment of this wish by a submitted gift, whichever occurs first.

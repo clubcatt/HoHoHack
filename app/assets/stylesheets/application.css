@@ -2226,15 +2226,40 @@ tr:last-child td {
   margin-bottom: 1.5rem;
 }
 
-.wish-pending-inscribed {
-  display: inline-flex;
+.wish-pending-meta {
+  display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.2rem;
-  padding: 0.65rem 1.25rem;
-  margin-bottom: 1.5rem;
-  border-top: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
+  max-width: 520px;
+  margin: 0 auto 1.5rem;
+}
+
+.wish-pending-meta::after {
+  content: "";
+  display: block;
+  width: 260px;
+  max-width: 80%;
+  height: 1px;
+  background: var(--border);
+}
+
+.wish-pending-field {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0 1rem 0.7rem;
+}
+
+.wish-pending-field::before {
+  content: "";
+  display: block;
+  width: 260px;
+  max-width: 80%;
+  height: 1px;
+  background: var(--border);
+  margin-bottom: 0.65rem;
 }
 
 .wish-pending-date-label {
@@ -2254,28 +2279,11 @@ tr:last-child td {
   color: var(--text);
 }
 
-.wish-pending-details-box {
-  min-width: 0;
-  max-width: 520px;
-  width: 100%;
-  margin: 0 auto 1.5rem;
-  padding: 0.85rem 1.35rem 1rem;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-}
-
-.wish-pending-details-legend {
-  margin: 0 auto;
-  padding: 0 0.65rem;
-  font-size: 0.64rem;
+.wish-pending-details-value {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.82rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.16em;
-  color: var(--text-muted);
-}
-
-.wish-pending-details-body {
-  font-size: 0.9rem;
+  letter-spacing: 0.04em;
   line-height: 1.6;
   color: var(--text);
   text-align: center;
