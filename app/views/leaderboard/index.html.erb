@@ -55,7 +55,7 @@
         <% @wishes.each do |wish| %>
           <tr>
             <td>
-              <%= link_to wish.text, gifts_path(wish_id: wish.id), class: "wish-title" %>
+              <%= link_to wish.text, wish_path(wish), class: "wish-title" %>
               <span class="wish-author">@<%= wish.user.handle %></span>
             </td>
             <% if logged_in? %>
@@ -67,7 +67,7 @@
               </td>
             <% end %>
             <td class="col-progress">
-              <%= link_to gifts_path(wish_id: wish.id), class: "progress-wrap" do %>
+              <%= link_to wish_path(wish), class: "progress-wrap" do %>
                 <div class="bars">
                   <% max_ticks.times do |i| %>
                     <% cls = "tick" %>

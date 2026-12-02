@@ -113,7 +113,7 @@
         <% @favorited_wishes.each do |wish| %>
           <tr>
             <td>
-              <span class="wish-title"><%= wish.text %></span>
+              <%= link_to wish.text, wish_path(wish), class: "wish-title" %>
               <span class="wish-author">@<%= wish.user.handle %></span>
             </td>
             <td style="font-variant-numeric: tabular-nums;"><%= wish.fulfillments_count %></td>

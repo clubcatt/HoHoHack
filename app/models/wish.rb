@@ -20,6 +20,14 @@ class Wish < ApplicationRecord
     fulfillments_count.zero? && !gift_wishes.exists? && created_at.present? && created_at > DELETION_WINDOW.ago
   end
 
+  def locked_at
+    return nil if deletable_by_owner? || created_at.blank?
+
+    expiry_lock_time = created_at + DELETION_WINDOW
+    first_gift_time = gift_wishes.minimum(:created_at)
+    [expiry_lock_time, first_gift_time].compact.min
+  end
+
   def self.dispersion
     counts = active.pluck(:fulfillments_count)
     return 0.0 if counts.empty?

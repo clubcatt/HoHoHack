@@ -1,0 +1,284 @@
+<% content_for :title, "#{@wish.text.truncate(60)} — Ho Ho Hack!" %>
+
+<%
+  registry_code = format("HHH-2026-%04d", @wish.id)
+  display_tz = "Eastern Time (US & Canada)"
+  inscribed_display = @wish.created_at.in_time_zone(display_tz).strftime("%b %-d, %Y · %-I:%M %p %Z")
+  locked_time = @wish.locked_at
+  locked_display = locked_time&.in_time_zone(display_tz)&.strftime("%b %-d, %Y · %-I:%M %p %Z")
+  is_locked = locked_time.present?
+%>
+
+<% if is_locked %>
+  <article class="wish-certificate" aria-label="Certificate of Wish Authenticity">
+    <div class="wish-cert-inner-frame">
+      <%# Engraved gold-foil corner filigree (mirrored across all four corners) %>
+      <% %w[tl tr bl br].each do |corner| %>
+        <svg class="cert-corner <%= corner %>" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <path d="M2 62 V14 C2 7 7 2 14 2 H62" stroke="currentColor" stroke-width="1.1"/>
+          <path d="M7 56 V17 C7 11.5 11.5 7 17 7 H56" stroke="currentColor" stroke-width="0.65" opacity="0.72"/>
+          <path d="M2 24 H10 C14 24 17 21 17 17 V10 C17 7 20 2 26 2" stroke="currentColor" stroke-width="0.7" opacity="0.65"/>
+          <path d="M12 12 L22 22 M12 18 L18 12" stroke="currentColor" stroke-width="0.65" opacity="0.55"/>
+          <polygon points="12,8 14,12 12,16 10,12" stroke="currentColor" stroke-width="0.7" fill="currentColor" fill-opacity="0.22"/>
+          <circle cx="28" cy="7" r="1.2" fill="currentColor" opacity="0.75"/>
+          <circle cx="7" cy="28" r="1.2" fill="currentColor" opacity="0.75"/>
+          <circle cx="42" cy="7" r="0.85" fill="currentColor" opacity="0.5"/>
+          <circle cx="7" cy="42" r="0.85" fill="currentColor" opacity="0.5"/>
+        </svg>
+      <% end %>
+
+      <%# Top horological watch-dial tick rule %>
+      <div class="cert-dial-track" aria-hidden="true">
+        <svg viewBox="0 0 420 18" preserveAspectRatio="xMidYMid meet">
+          <line x1="0" y1="9" x2="178" y2="9" stroke="currentColor" stroke-width="0.7" opacity="0.55"/>
+          <line x1="242" y1="9" x2="420" y2="9" stroke="currentColor" stroke-width="0.7" opacity="0.55"/>
+          <% 15.times do |i| %>
+            <% x_left = 40 + i * 9 %>
+            <% h = (i % 5 == 0) ? 5 : 2.5 %>
+            <line x1="<%= x_left %>" y1="<%= 9 - h %>" x2="<%= x_left %>" y2="<%= 9 + h %>" stroke="currentColor" stroke-width="0.65" opacity="<%= i % 5 == 0 ? 0.75 : 0.42 %>"/>
+            <% x_right = 380 - i * 9 %>
+            <line x1="<%= x_right %>" y1="<%= 9 - h %>" x2="<%= x_right %>" y2="<%= 9 + h %>" stroke="currentColor" stroke-width="0.65" opacity="<%= i % 5 == 0 ? 0.75 : 0.42 %>"/>
+          <% end %>
+          <polygon points="210,1 213,7 219,9 213,11 210,17 207,11 201,9 207,7" fill="currentColor" opacity="0.9"/>
+          <circle cx="192" cy="9" r="1.4" fill="currentColor" opacity="0.65"/>
+          <circle cx="228" cy="9" r="1.4" fill="currentColor" opacity="0.65"/>
+        </svg>
+      </div>
+
+      <header class="cert-header">
+        <div class="cert-eyebrow">Ho Ho Hack &bull; Official Wish Registry &bull; MMXXVI</div>
+        <h1 class="cert-title">Certificate of Wish Authenticity</h1>
+        <p class="cert-proclamation">
+          Be it known that the following atomic wish is officially inscribed upon the Communal Wishlist
+        </p>
+      </header>
+
+      <div class="cert-wish-stage">
+        <div class="cert-wish-text">&ldquo;<%= @wish.text %>&rdquo;</div>
+      </div>
+
+      <% if @wish.description.present? %>
+        <fieldset class="wish-cert-details cert-details-box">
+          <legend class="cert-details-legend">✦ Additional Details ✦</legend>
+          <div class="cert-description-body"><%= @wish.description %></div>
+        </fieldset>
+      <% end %>
+
+      <div class="cert-attestation-row">
+        <div class="cert-signature-block">
+          <%= link_to "@#{@wish.user.handle}", gifts_path(user: @wish.user.handle), class: "cert-signature-script" %>
+          <div class="cert-signature-rule"></div>
+          <div class="cert-signature-caption">Wishmaker</div>
+        </div>
+
+        <%# Fine-line Timex watch-dial medallion seal %>
+        <div class="cert-seal-wrap" aria-hidden="true">
+          <svg class="cert-seal-svg" viewBox="0 0 120 120" fill="none">
+            <circle cx="60" cy="60" r="56" stroke="currentColor" stroke-width="0.9" opacity="0.8"/>
+            <circle cx="60" cy="60" r="52" stroke="currentColor" stroke-width="0.5" opacity="0.48"/>
+            <circle cx="60" cy="60" r="42" stroke="currentColor" stroke-width="0.7" opacity="0.65"/>
+            <circle cx="60" cy="60" r="38" stroke="currentColor" stroke-width="0.45" stroke-dasharray="1.5 2.5" opacity="0.5"/>
+            <% 60.times do |i| %>
+              <% angle = i * 6 * Math::PI / 180.0 %>
+              <% major = (i % 5 == 0) %>
+              <% r1 = major ? 44.5 : 47.0 %>
+              <% r2 = 51.0 %>
+              <line x1="<%= format('%.2f', 60 + Math.cos(angle) * r1) %>"
+                    y1="<%= format('%.2f', 60 + Math.sin(angle) * r1) %>"
+                    x2="<%= format('%.2f', 60 + Math.cos(angle) * r2) %>"
+                    y2="<%= format('%.2f', 60 + Math.sin(angle) * r2) %>"
+                    stroke="currentColor"
+                    stroke-width="<%= major ? '0.95' : '0.5' %>"
+                    opacity="<%= major ? '0.88' : '0.45' %>"/>
+            <% end %>
+            <polygon points="60,26 62,33 69,35 62,37 60,44 58,37 51,35 58,33" fill="currentColor" opacity="0.85"/>
+            <text x="60" y="61" text-anchor="middle" fill="currentColor" font-size="7.6" font-weight="700" letter-spacing="2.0" font-family="ui-monospace, Menlo, monospace">AUTHENTIC</text>
+            <line x1="37" y1="67" x2="83" y2="67" stroke="currentColor" stroke-width="0.55" opacity="0.6"/>
+            <text x="60" y="79" text-anchor="middle" fill="currentColor" font-size="7.4" letter-spacing="2.4" opacity="0.85" font-family="ui-monospace, Menlo, monospace">MMXXVI</text>
+          </svg>
+        </div>
+
+        <div class="cert-signature-block">
+          <div class="cert-registry-code"><%= registry_code %></div>
+          <div class="cert-signature-rule"></div>
+          <div class="cert-signature-caption">Wish ID</div>
+        </div>
+      </div>
+
+      <div class="cert-dates-attestation-row">
+        <div class="cert-signature-block">
+          <div class="cert-registry-code cert-date-value"><%= inscribed_display %></div>
+          <div class="cert-signature-rule"></div>
+          <div class="cert-signature-caption cert-date-label">Inscribed On</div>
+        </div>
+
+        <div class="cert-signature-block">
+          <div class="cert-registry-code cert-date-value"><%= locked_display %></div>
+          <div class="cert-signature-rule"></div>
+          <div class="cert-signature-caption cert-date-label">Locked On</div>
+        </div>
+      </div>
+    </div>
+  </article>
+<% else %>
+  <article class="wish-pending-state" aria-label="Wish awaiting authentication">
+    <svg class="wish-pending-border" aria-hidden="true">
+      <rect x="0" y="0" width="100%" height="100%" rx="14" ry="14"
+            fill="none" stroke="currentColor" stroke-width="3.5"
+            stroke-dasharray="1 15" stroke-linecap="round" />
+    </svg>
+
+    <div class="wish-pending-content">
+      <h1 class="wish-pending-heading">Awaiting authentication</h1>
+      <div class="wish-pending-text">&ldquo;<%= @wish.text %>&rdquo;</div>
+      <div class="wish-pending-author">
+        by <%= link_to "@#{@wish.user.handle}", gifts_path(user: @wish.user.handle), style: "text-decoration: underline;" %>
+      </div>
+
+      <div class="wish-pending-inscribed">
+        <div class="wish-pending-date-label">Inscribed On</div>
+        <div class="wish-pending-date-value"><%= inscribed_display %></div>
+      </div>
+
+      <% if @wish.description.present? %>
+        <fieldset class="wish-pending-details-box">
+          <legend class="wish-pending-details-legend">Additional Details</legend>
+          <div class="wish-pending-details-body"><%= @wish.description %></div>
+        </fieldset>
+      <% end %>
+
+      <p class="wish-pending-legal">
+        NOTICE OF PROVISIONAL INSCRIPTION &mdash; This wish has not yet been authenticated and remains eligible for withdrawal by its wishmaker. Authentication and issuance of the official Certificate of Wish Authenticity occur automatically once twenty-four (24) hours have elapsed from the time of inscription, or upon fulfillment of this wish by a submitted gift, whichever occurs first.
+      </p>
+    </div>
+  </article>
+<% end %>
+
+<div class="wish-actions-bar">
+  <% if logged_in? %>
+    <%= button_to toggle_favorite_wish_path(@wish), method: :post, class: "btn btn-sm wish-cert-fav-btn #{@is_favorited ? 'favorited' : ''}", title: @is_favorited ? "Remove from favorites" : "Add to favorites" do %>
+      <i class="<%= @is_favorited ? 'fa-solid' : 'fa-regular' %> fa-heart"></i>
+      <span><%= @is_favorited ? "Favorited" : "Favorite" %></span>
+    <% end %>
+    <% if @wish.user_id == current_user.id %>
+      <button type="button" class="btn btn-sm" id="open-edit-wish-details">Edit Details</button>
+    <% end %>
+    <%= link_to "+ Fulfill This Wish", new_gift_path(wish_ids: [@wish.id]), class: "btn btn-sm" %>
+  <% else %>
+    <%= link_to discord_login_path, class: "btn btn-sm" do %>
+      <i class="fa-brands fa-discord"></i> Sign in to Fulfill
+    <% end %>
+  <% end %>
+</div>
+
+<% max_ticks = 25 %>
+<section class="board wish-live-board" aria-label="Live wish fulfillment data">
+  <table>
+    <thead>
+      <tr>
+        <th>Status</th>
+        <th>Gift Givers</th>
+        <th>Last Fulfilled</th>
+        <th class="col-progress">Fulfillment</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>
+          <% if @wish.status != "active" %>
+            <span class="badge"><%= @wish.status.titleize %></span>
+          <% elsif is_locked %>
+            <span class="badge">Locked</span>
+          <% else %>
+            <span class="badge">Open (&lt; 24h)</span>
+          <% end %>
+        </td>
+        <td style="font-variant-numeric: tabular-nums;"><%= @unique_givers_count %></td>
+        <td style="color: var(--text-muted);"><%= @wish.last_fulfilled_at ? @wish.last_fulfilled_at.strftime("%b %-d, %Y") : "—" %></td>
+        <td class="col-progress">
+          <div class="progress-wrap">
+            <div class="bars">
+              <% max_ticks.times do |i| %>
+                <% cls = "tick" %>
+                <% if i < @wish.fulfillments_count %>
+                  <% cls += @wish.fulfillments_count <= 1 ? " low" : " filled" %>
+                <% end %>
+                <span class="<%= cls %>" title="<%= i < @wish.fulfillments_count ? "Gift ##{i + 1}" : "Unfilled" %>"></span>
+              <% end %>
+            </div>
+            <span class="count"><%= @wish.fulfillments_count %></span>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="wish-gifts-section">
+  <div class="board-controls">
+    <span class="section-title">Gifts Fulfilling This Wish (<%= @gifts.size %>)</span>
+    <span class="form-hint" style="margin-top: 0;">Ranked by most popular (Ho Ho! 👍)</span>
+  </div>
+
+  <%= render "gifts/gift_grid",
+             gifts: @gifts,
+             liked_gift_ids: @liked_gift_ids,
+             empty_message: "No gifts have fulfilled this wish yet. Be the first to craft one!" %>
+</section>
+
+<% if logged_in? && @wish.user_id == current_user.id %>
+  <div class="modal-backdrop" id="edit-wish-modal" aria-hidden="true">
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="edit-wish-modal-title">
+      <h2 class="modal-title" id="edit-wish-modal-title">Edit Details</h2>
+
+      <%= form_with url: wish_path(@wish), method: :patch, local: true, id: "edit-wish-form" do %>
+        <div class="form-group">
+          <label class="form-label">Wish</label>
+          <div class="modal-readonly-box"><%= @wish.text %></div>
+          <div class="form-hint"><em>Wish text is final and cannot be edited.</em></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="modal-wish-description">Additional Details</label>
+          <textarea name="wish[description]" id="modal-wish-description" class="form-textarea" rows="4" placeholder="Add additional details or context for gift makers..."><%= @wish.description %></textarea>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1.1rem;">
+          <button type="button" class="btn btn-sm" id="close-wish-modal">Cancel</button>
+          <button type="submit" class="btn btn-sm btn-primary">Save</button>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      var openBtn = document.getElementById("open-edit-wish-details");
+      var modal = document.getElementById("edit-wish-modal");
+      var descEl = document.getElementById("modal-wish-description");
+      var closeBtn = document.getElementById("close-wish-modal");
+
+      function openModal() {
+        modal.classList.add("open");
+        modal.setAttribute("aria-hidden", "false");
+        setTimeout(function() { descEl.focus(); }, 50);
+      }
+
+      function closeModal() {
+        modal.classList.remove("open");
+        modal.setAttribute("aria-hidden", "true");
+      }
+
+      if (openBtn) openBtn.addEventListener("click", openModal);
+      if (closeBtn) closeBtn.addEventListener("click", closeModal);
+      if (modal) {
+        modal.addEventListener("click", function(e) {
+          if (e.target === modal) closeModal();
+        });
+      }
+      document.addEventListener("keydown", function(e) {
+        if (e.key === "Escape" && modal && modal.classList.contains("open")) closeModal();
+      });
+    })();
+  </script>
+<% end %>

@@ -94,7 +94,7 @@
     <div class="section-title" style="margin-bottom: 0.35rem; font-size: 0.7rem;">Fulfilled Wishes (<%= @gift.gift_wishes.size %>)</div>
     <% @gift.gift_wishes.each do |gw| %>
       <div class="gift-wish-item">
-        <%= link_to gw.wish.text, gifts_path(wish_id: gw.wish_id), class: "wish-title" %>
+        <%= link_to gw.wish.text, wish_path(gw.wish), class: "wish-title" %>
         <span class="wish-author">@<%= gw.wish.user.handle %></span>
         <% if gw.notes.present? %>
           <div class="gift-wish-note"><%= gw.notes %></div>

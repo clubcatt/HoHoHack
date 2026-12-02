@@ -58,7 +58,7 @@
         <% @my_wishes.each do |wish| %>
           <tr>
             <td>
-              <span class="wish-title"><%= wish.text %></span>
+              <%= link_to wish.text, wish_path(wish), class: "wish-title" %>
               <% if wish.description.present? %>
                 <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.2rem; white-space: pre-line;"><%= wish.description %></div>
               <% end %>

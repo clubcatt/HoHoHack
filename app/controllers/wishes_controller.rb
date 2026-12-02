@@ -1,7 +1,22 @@
 class WishesController < ApplicationController
-  before_action :require_login!
+  before_action :require_login!, except: [:show]
   before_action :set_own_wish, only: [:update, :destroy]
   before_action :require_admin_for_status!, only: [:update_status]
+
+  def show
+    @wish = Wish.includes(:user).find(params[:id])
+    if @wish.status != "active" && !current_user&.is_admin? && @wish.user_id != current_user&.id
+      redirect_to root_path, alert: "That wish is not currently available."
+      return
+    end
+
+    @gifts = @wish.gifts.published
+                  .includes(:user, :gift_likes, gift_wishes: { wish: :user }, screenshots_attachments: :blob)
+                  .order(likes_count: :desc, created_at: :desc)
+    @liked_gift_ids = logged_in? ? current_user.gift_likes.pluck(:gift_id).to_set : Set.new
+    @is_favorited = logged_in? && current_user.wish_favorites.exists?(wish_id: @wish.id)
+    @unique_givers_count = @gifts.map(&:user_id).uniq.size
+  end
 
   def new
     @wish = Wish.new
@@ -20,9 +35,9 @@ class WishesController < ApplicationController
 
   def update
     if @wish.update(wish_update_params)
-      redirect_to new_wish_path, notice: "Wish description updated."
+      redirect_back fallback_location: new_wish_path, notice: "Wish description updated."
     else
-      redirect_to new_wish_path, alert: "Could not update wish description."
+      redirect_back fallback_location: new_wish_path, alert: "Could not update wish description."
     end
   end
 
