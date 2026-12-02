@@ -74,6 +74,7 @@
                 <button type="button"
                         class="btn btn-sm js-edit-wish-btn"
                         data-wish-url="<%= wish_path(wish) %>"
+                        data-wish-csrf-token="<%= form_authenticity_token(form_options: { action: wish_path(wish), method: "patch" }) %>"
                         data-wish-text="<%= wish.text %>"
                         data-wish-description="<%= wish.description.to_s %>">
                   Edit
@@ -118,6 +119,7 @@
   (function() {
     var modal = document.getElementById("edit-wish-modal");
     var form = document.getElementById("edit-wish-form");
+    var csrfInput = form ? form.querySelector('input[name="authenticity_token"]') : null;
     var textEl = document.getElementById("modal-wish-text");
     var descEl = document.getElementById("modal-wish-description");
     var closeBtn = document.getElementById("close-wish-modal");
@@ -125,6 +127,9 @@
     document.querySelectorAll(".js-edit-wish-btn").forEach(function(btn) {
       btn.addEventListener("click", function() {
         form.setAttribute("action", btn.getAttribute("data-wish-url"));
+        if (csrfInput && btn.getAttribute("data-wish-csrf-token")) {
+          csrfInput.value = btn.getAttribute("data-wish-csrf-token");
+        }
         textEl.textContent = btn.getAttribute("data-wish-text");
         descEl.value = btn.getAttribute("data-wish-description") || "";
         modal.classList.add("open");

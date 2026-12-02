@@ -75,4 +75,40 @@ class WishesRulesTest < ActionDispatch::IntegrationTest
     assert_equal "Original immutable wish", wish.text
     assert_equal "Extra helpful details for elves", wish.description
   end
+
+  test "edit wish modal provides a valid per-form CSRF token when forgery protection is enabled" do
+    wish = Wish.create!(user: @user, text: "Wish needing extra details")
+    previous_forgery_protection = ActionController::Base.allow_forgery_protection
+
+    begin
+      ActionController::Base.allow_forgery_protection = true
+
+      get new_wish_path
+      assert_response :success
+
+      edit_btn = css_select(".js-edit-wish-btn[data-wish-url='#{wish_path(wish)}']").first
+      assert_not_nil edit_btn, "Expected an Edit button for the wish"
+
+      initial_form_token = css_select("#edit-wish-form input[name='authenticity_token']").first&.[]("value")
+      assert_not_nil initial_form_token, "Expected #edit-wish-form to include an authenticity_token input"
+
+      # Sanity check: submitting the placeholder '#' token to /wishes/:id is rejected with 422
+      patch wish_path(wish), params: {
+        authenticity_token: initial_form_token,
+        wish: { description: "Should be rejected by per-form CSRF" }
+      }
+      assert_response :unprocessable_entity
+
+      # Simulate what the modal JS submits after clicking Edit on this wish
+      submitted_token = edit_btn["data-wish-csrf-token"].presence || initial_form_token
+      patch edit_btn["data-wish-url"], params: {
+        authenticity_token: submitted_token,
+        wish: { description: "Additional details from edit modal" }
+      }
+      assert_redirected_to new_wish_path
+      assert_equal "Additional details from edit modal", wish.reload.description
+    ensure
+      ActionController::Base.allow_forgery_protection = previous_forgery_protection
+    end
+  end
 end
