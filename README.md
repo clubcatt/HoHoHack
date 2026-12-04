@@ -27,7 +27,7 @@ The collective goals are:
 - **Database**: SQLite3 with continuous **Litestream** replication to Google Cloud Storage (`gs://hohohack-storage/<YEAR>/db/production.sqlite3`)
 - **File Storage**: Rails ActiveStorage backed by a Google Cloud Run Gen2 GCS volume mount (`gs://hohohack-storage/<YEAR>/uploads`)
 - **Hosting & Edge**: Google Cloud Run (`us-central1`) behind Cloudflare DNS & CDN (`https://hohohack.com`)
-- **Authentication**: Discord OAuth2 (`identify` scope)
+- **Authentication**: Email-free **Discord OAuth2** (`identify` scope) and **GitHub OAuth2** (no email/repo scopes) backed by `user_identities`
 - **Test Suite**: Minitest
 
 See [SPEC.md](SPEC.md) for the complete specification and data schema.
@@ -48,7 +48,12 @@ bin/rails db:seed
 bin/rails server -p 3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000). In `development` mode, a **Dev Mode User Switcher** bar appears at the bottom of the page so you can switch between sample participants with one click without requiring Discord OAuth credentials.
+Open [http://localhost:3000](http://localhost:3000). In `development` mode, a **Dev Mode User Switcher** bar appears at the bottom of the page so you can switch between sample participants with one click without requiring OAuth credentials.
+
+### Authentication & OAuth Setup (Local vs. Production)
+- **Local Development (Zero-Config Default)**: Without OAuth credentials configured locally, both **Continue with Discord** and **Continue with GitHub** on `/login` work immediately using local dev fallback users—no credentials required and completely isolated from production.
+- **Optional Real Local GitHub OAuth**: Because GitHub OAuth Apps allow only one callback URL per app, create a separate **`Ho Ho Hack (Dev)`** OAuth App at [github.com/settings/developers](https://github.com/settings/developers) with callback URL `http://localhost:3000/auth/github/callback`, and add `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` to `~/.config/hohohack/.env` (loaded only in `development`, strictly ignored by git, Docker, and `RAILS_ENV=test`).
+- **Production (Cloud Run)**: Configure a dedicated production GitHub OAuth App with callback URL `https://hohohack.com/auth/github/callback` and set `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` via Cloud Run `--update-env-vars`. The GitHub button automatically appears in production only when `GITHUB_CLIENT_ID` is set.
 
 ### Running Tests
 ```bash

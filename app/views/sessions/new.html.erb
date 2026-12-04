@@ -1,0 +1,47 @@
+<% content_for :title, "Sign In — Ho Ho Hack!" %>
+
+<div class="login-page-wrap">
+  <section class="panel login-panel">
+    <h1 class="login-title">Sign in to Ho Ho Hack</h1>
+    <p class="login-subtitle">
+      Sign in to submit wishes, craft gifts, and cheer on other participants.
+    </p>
+    <p class="login-badge-disclaimer">
+      <em>Only Discord accounts can sync achievement badges to the #allegro Discord server.</em>
+    </p>
+
+    <div class="login-providers">
+      <% if @enabled_providers.include?("discord") %>
+        <div class="login-provider-group">
+          <%= button_to auth_provider_path(provider: "discord"), method: :post, class: "btn login-provider-btn login-provider-discord" do %>
+            <i class="fa-brands fa-discord"></i>
+            <span>Continue with Discord</span>
+          <% end %>
+        </div>
+      <% end %>
+
+      <% if @enabled_providers.include?("github") %>
+        <div class="login-provider-group">
+          <%= button_to auth_provider_path(provider: "github"), method: :post, class: "btn login-provider-btn login-provider-github" do %>
+            <i class="fa-brands fa-github"></i>
+            <span>Continue with GitHub</span>
+          <% end %>
+        </div>
+      <% end %>
+
+      <% if @enabled_providers.empty? %>
+        <p class="login-subtitle" style="margin-bottom: 0;">
+          No sign-in providers are configured yet.
+        </p>
+      <% end %>
+    </div>
+
+    <div class="login-privacy-note">
+      <div class="login-privacy-heading">
+        <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+        <span>Email-free sign-in</span>
+      </div>
+      <div>Ho Ho Hack never requests or stores your email address.</div>
+    </div>
+  </section>
+</div>

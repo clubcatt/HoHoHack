@@ -135,15 +135,37 @@
 </div>
 
 <div class="panel">
-  <div class="section-title" style="margin-bottom: 0.75rem;">Discord Badge Preferences</div>
-  <%= form_with model: @user, url: account_path, method: :patch, local: true do |f| %>
-    <label style="display: flex; align-items: center; gap: 0.65rem; font-size: 0.875rem; cursor: pointer; margin-bottom: 0.65rem;">
-      <%= f.check_box :discord_roles_opt_in %>
-      <span>Sync my Ho Ho Hack achievements as badges on my <strong>#allegro</strong> Discord profile</span>
-    </label>
-    <div class="form-hint" style="margin-bottom: 0.9rem; line-height: 1.5;">
-      When enabled, any achievements you earn during Ho Ho Hack are automatically added to your profile on the <strong>#allegro</strong> Discord server. If you uncheck this option and click <strong>Save Preferences</strong>, any Ho Ho Hack badges currently on your Discord profile will be removed (your achievements will still remain unlocked here on your Ho Ho Hack account).
+  <%
+    primary_identity = @user.primary_identity
+    provider_key = @user.primary_provider
+    provider_label = provider_key ? Auth::OauthClient.label_for(provider_key) : "Unknown"
+    provider_handle = primary_identity&.handle || @user.handle
+  %>
+  <div class="section-title" style="margin-bottom: 0.5rem;">Sign-In Method</div>
+  <div style="font-size: 0.875rem; color: var(--text); margin-bottom: 1.15rem;">
+    Signed in via <strong><%= provider_label %></strong> (<span style="color: var(--text-muted);">@<%= provider_handle %></span>).
+    <span style="color: var(--text-muted); font-size: 0.8rem;">Only visible to you.</span>
+  </div>
+
+  <% if @user.discord_linked? %>
+    <div style="border-top: 1px solid var(--border); padding-top: 1rem;">
+      <div class="section-title" style="margin-bottom: 0.75rem;">Discord Badge Preferences</div>
+      <%= form_with model: @user, url: account_path, method: :patch, local: true do |f| %>
+        <label style="display: flex; align-items: center; gap: 0.65rem; font-size: 0.875rem; cursor: pointer; margin-bottom: 0.65rem;">
+          <%= f.check_box :discord_roles_opt_in %>
+          <span>Sync my Ho Ho Hack achievements as badges on my <strong>#allegro</strong> Discord profile</span>
+        </label>
+        <div class="form-hint" style="margin-bottom: 0.9rem; line-height: 1.5;">
+          When enabled, any achievements you earn during Ho Ho Hack are automatically added to your profile on the <strong>#allegro</strong> Discord server. If you uncheck this option and click <strong>Save Preferences</strong>, any Ho Ho Hack badges currently on your Discord profile will be removed (your achievements will still remain unlocked here on your Ho Ho Hack account).
+        </div>
+        <%= f.submit "Save Preferences", class: "btn btn-sm btn-primary" %>
+      <% end %>
     </div>
-    <%= f.submit "Save Preferences", class: "btn btn-sm btn-primary" %>
+  <% else %>
+    <div style="border-top: 1px solid var(--border); padding-top: 0.9rem;">
+      <div class="form-hint" style="line-height: 1.5;">
+        Discord badge syncing on the <strong>#allegro</strong> server is available for Discord-authenticated accounts. All achievements still unlock and appear on your Ho Ho Hack profile.
+      </div>
+    </div>
   <% end %>
 </div>

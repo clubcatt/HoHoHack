@@ -21,7 +21,7 @@ class FullSiteFlowTest < ActionDispatch::IntegrationTest
     assert_select ".wish-title", "A chiptune in 7/8 time"
     assert_select "a.wish-title[href='#{wish_path(@wish)}']", "A chiptune in 7/8 time"
     assert_select "a.progress-wrap[href='#{wish_path(@wish)}']"
-    assert_select ".site-footer .footer-version", /\Aversion v1\.0\.3 - [0-9a-f]{7}\z/
+    assert_select ".site-footer .footer-version", /\Aversion v1\.0\.4 - [0-9a-f]{7}\z/
   end
 
   test "social banner supports both GET and HEAD requests and does not block non-modern crawler user agents" do

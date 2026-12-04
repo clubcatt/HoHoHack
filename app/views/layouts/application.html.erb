@@ -60,9 +60,7 @@
             <% if logged_in? %>
               <%= link_to "@#{current_user.handle}", account_path, class: "header-user-link" %>
             <% else %>
-              <%= link_to discord_login_path, class: "btn btn-sm" do %>
-                <i class="fa-brands fa-discord"></i> Sign in
-              <% end %>
+              <%= link_to "Sign in", login_path, class: "btn btn-sm" %>
             <% end %>
 
             <button class="theme-switch" id="theme-toggle" type="button" aria-label="Toggle theme">

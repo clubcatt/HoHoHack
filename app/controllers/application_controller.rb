@@ -16,6 +16,6 @@ class ApplicationController < ActionController::Base
   def require_login!
     return if logged_in?
 
-    redirect_to root_path, alert: "Please sign in with Discord first."
+    redirect_to login_path, alert: "Please sign in first."
   end
 end

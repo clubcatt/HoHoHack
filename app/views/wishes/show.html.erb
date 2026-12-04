@@ -167,9 +167,7 @@
     <% end %>
     <%= link_to "+ Fulfill This Wish", new_gift_path(wish_ids: [@wish.id]), class: "btn btn-sm" %>
   <% else %>
-    <%= link_to discord_login_path, class: "btn btn-sm" do %>
-      <i class="fa-brands fa-discord"></i> Sign in to Fulfill
-    <% end %>
+    <%= link_to "Sign in to Fulfill", login_path, class: "btn btn-sm" %>
   <% end %>
 </div>
 

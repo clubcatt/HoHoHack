@@ -27,9 +27,12 @@ Unlike traditional 1-to-1 secret santa game jams, the collective goals are:
 - **Social Link Preview Banner (`/social-banner.png`)**:
   - Served directly from `public/social-banner.png` (`1920x1080`, 15-minute cache TTL) with clean OpenGraph (`og:image`, `og:image:secure_url`, `og:image:type="image/png"`, `og:image:width="1920"`, `og:image:height="1080"`), Twitter (`twitter:card="summary_large_image"`), and Apple Messages (`<link rel="image_src">`, `<link rel="apple-touch-icon">`, and no `allow_browser` User-Agent blocking) compatibility.
 - **Authentication & Community Integration**:
-  - **Discord OAuth2** (`identify` scope) for passwordless login (`/auth/discord` -> `/auth/discord/callback`).
-  - **Discord Role Sync** targeting the `#allegro` server (Guild ID: `993415281244393504`) with role prefix `HHH <Achievement Name>`.
-  - Users can opt out of Discord badge/role syncing in Account Settings, and admins can revoke roles at any time.
+  - **Email-Free Multi-Provider OAuth2** via `/login` (zero new auth gems; stdlib `Net::HTTP` with OAuth `state` CSRF verification):
+    - **Discord OAuth2** (`identify` scope): `/auth/discord` -> `/auth/discord/callback`
+    - **GitHub OAuth2** (no `scope` — public profile only: numeric `id`, `login`, `avatar_url`; auto-hidden in production unless `GITHUB_CLIENT_ID` is set): `POST /auth/github` -> `/auth/github/callback`
+  - **Provider Privacy & Handle Disambiguation**: A user's sign-in provider is never shown publicly (visible only to the signed-in user on `/account`). Cross-provider handle collisions are resolved on initial creation with a plain numeric suffix (e.g., `mark2`, `mark3`).
+  - **Discord Role Sync** targeting the `#allegro` server (Guild ID: `993415281244393504`) with role prefix `HHH <Achievement Name>` (available for Discord-authenticated accounts; safely skipped for GitHub-only accounts).
+  - Discord users can opt out of Discord badge/role syncing in Account Settings, and admins can revoke roles at any time.
 - **Secrets & Environment Isolation**:
   - Local credentials reside strictly outside the Git repository, preventing accidental commits or Docker build context leakage.
   - The `test` environment (`RAILS_ENV=test`) never loads external environment files and never receives sample seed data.
@@ -145,12 +148,22 @@ Displayed in a 3-column card grid below the leaderboard. Each card shows a Font 
 
 ### `users`
 - `id` (PK)
-- `discord_id` (string, unique, indexed)
+- `discord_id` (string, nullable, unique, indexed — populated for Discord-authenticated accounts)
 - `handle` (string)
 - `avatar_url` (string)
-- `discord_roles_opt_in` (boolean, default: `true` or `false` per preference)
+- `discord_roles_opt_in` (boolean, default: `true` for Discord accounts, `false` for non-Discord accounts)
 - `is_admin` (boolean, default: `false`)
 - `created_at`, `updated_at`
+
+### `user_identities`
+- `id` (PK)
+- `user_id` (FK -> `users.id`)
+- `provider` (string: `"discord"`, `"github"`)
+- `uid` (string — immutable provider user ID)
+- `handle` (string — provider username paired with the login method)
+- `avatar_url` (string, nullable)
+- `created_at`, `updated_at`
+- *(Unique indexes on `[provider, uid]` and `[user_id, provider]`)*
 
 ### `wishes`
 - `id` (PK)

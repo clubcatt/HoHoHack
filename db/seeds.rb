@@ -19,6 +19,11 @@ if Rails.env.development?
     user.is_admin = u[:is_admin]
     user.avatar_url = u[:avatar_url]
     user.save!
+    identity = user.user_identities.find_or_initialize_by(provider: "discord")
+    identity.uid = u[:discord_id]
+    identity.handle = u[:handle]
+    identity.avatar_url = u[:avatar_url]
+    identity.save!
     users[u[:handle]] = user
   end
 

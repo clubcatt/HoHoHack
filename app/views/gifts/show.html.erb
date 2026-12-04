@@ -82,7 +82,7 @@
           <span class="discord-reaction-count"><%= @gift.likes_count %></span>
         <% end %>
       <% else %>
-        <%= link_to discord_login_path, class: "discord-reaction-btn", title: "Sign in to react" do %>
+        <%= link_to login_path, class: "discord-reaction-btn", title: "Sign in to react" do %>
           <span>Ho Ho! 👍</span>
           <span class="discord-reaction-count"><%= @gift.likes_count %></span>
         <% end %>

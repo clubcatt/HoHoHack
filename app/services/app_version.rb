@@ -1,5 +1,5 @@
 class AppVersion
-  VERSION = "v1.0.3".freeze
+  VERSION = "v1.0.4".freeze
 
   def self.commit_hash(env: ENV, root: Rails.root)
     raw = env["GIT_COMMIT_HASH"].presence ||

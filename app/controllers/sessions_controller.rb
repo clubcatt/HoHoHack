@@ -1,78 +1,78 @@
-require "net/http"
-require "json"
+require "securerandom"
 
 class SessionsController < ApplicationController
-  def discord_authorize
-    client_id = ENV["DISCORD_CLIENT_ID"]
-    if client_id.blank?
+  def new
+    if logged_in?
+      redirect_to root_path
+      return
+    end
+
+    @enabled_providers = Auth::OauthClient.enabled_providers
+  end
+
+  def authorize
+    provider = params[:provider].to_s
+    unless Auth::OauthClient.supported?(provider)
+      redirect_to login_path, alert: "Unsupported sign-in provider."
+      return
+    end
+
+    unless Auth::OauthClient.configured?(provider)
       if Rails.env.development?
-        user = User.first || User.create!(discord_id: "100001", handle: "mark", is_admin: true)
+        user = dev_fallback_user_for(provider)
         session[:user_id] = user.id
-        redirect_to root_path, notice: "Signed in as @#{user.handle} (dev mode — set DISCORD_CLIENT_ID for real Discord OAuth)."
+        redirect_to root_path, notice: "Signed in as @#{user.handle} (dev mode — set #{provider.upcase}_CLIENT_ID for real #{Auth::OauthClient.label_for(provider)} OAuth)."
       else
-        redirect_to root_path, alert: "Discord OAuth is not configured yet."
+        redirect_to login_path, alert: "#{Auth::OauthClient.label_for(provider)} sign-in is not configured yet."
       end
       return
     end
 
-    query = URI.encode_www_form(
-      client_id: client_id,
-      redirect_uri: discord_callback_url,
-      response_type: "code",
-      scope: "identify"
+    state = SecureRandom.hex(24)
+    session[:oauth_state] = state
+    session[:oauth_provider] = provider
+
+    url = Auth::OauthClient.authorize_url(
+      provider: provider,
+      redirect_uri: auth_callback_url(provider: provider),
+      state: state
     )
-    redirect_to "https://discord.com/oauth2/authorize?#{query}", allow_other_host: true
+    redirect_to url, allow_other_host: true
   end
 
-  def discord_callback
-    code = params[:code]
-    if code.blank?
-      redirect_to root_path, alert: "Discord authorization was cancelled."
+  def callback
+    provider = params[:provider].to_s
+    unless Auth::OauthClient.supported?(provider)
+      redirect_to login_path, alert: "Unsupported sign-in provider."
       return
     end
 
-    token_uri = URI("https://discord.com/api/oauth2/token")
-    token_res = Net::HTTP.post_form(token_uri, {
-      client_id: ENV.fetch("DISCORD_CLIENT_ID"),
-      client_secret: ENV.fetch("DISCORD_CLIENT_SECRET"),
-      grant_type: "authorization_code",
-      code: code,
-      redirect_uri: discord_callback_url
-    })
+    expected_state = session.delete(:oauth_state)
+    expected_provider = session.delete(:oauth_provider)
 
-    token_data = JSON.parse(token_res.body)
-    access_token = token_data["access_token"]
-
-    if access_token.blank?
-      redirect_to root_path, alert: "Could not authenticate with Discord."
+    if params[:error].present? || params[:code].blank?
+      redirect_to login_path, alert: "#{Auth::OauthClient.label_for(provider)} sign-in was cancelled."
       return
     end
 
-    user_uri = URI("https://discord.com/api/users/@me")
-    user_req = Net::HTTP::Get.new(user_uri)
-    user_req["Authorization"] = "Bearer #{access_token}"
-
-    user_res = Net::HTTP.start(user_uri.hostname, user_uri.port, use_ssl: true) do |http|
-      http.request(user_req)
+    unless valid_oauth_state?(expected_state, params[:state]) && (expected_provider.blank? || expected_provider == provider)
+      redirect_to login_path, alert: "Sign-in session expired or was invalid. Please try again."
+      return
     end
 
-    discord_user = JSON.parse(user_res.body)
-    discord_id = discord_user["id"]
-    handle = discord_user["username"]
-    avatar_hash = discord_user["avatar"]
-    avatar_url = avatar_hash ? "https://cdn.discordapp.com/avatars/#{discord_id}/#{avatar_hash}.png" : nil
-
-    user = User.find_or_initialize_by(discord_id: discord_id)
-    user.handle = handle
-    user.avatar_url = avatar_url
-    user.save!
+    profile = Auth::OauthClient.exchange_code!(
+      provider: provider,
+      code: params[:code],
+      redirect_uri: auth_callback_url(provider: provider)
+    )
+    user = Auth::SignInService.call!(**profile)
 
     session[:user_id] = user.id
-    DiscordRoleSyncService.sync_user!(user)
+    DiscordRoleSyncService.sync_user!(user) if user.discord_linked?
     redirect_to root_path, notice: "Welcome, @#{user.handle}!"
-  rescue StandardError => e
-    Rails.logger.error("Discord OAuth error: #{e.message}")
-    redirect_to root_path, alert: "Discord sign-in failed."
+  rescue Auth::OauthClient::AuthError, StandardError => e
+    Rails.logger.error("#{provider} OAuth error: #{e.message}")
+    redirect_to login_path, alert: "#{Auth::OauthClient.label_for(provider)} sign-in failed."
   end
 
   def dev_login
@@ -86,5 +86,32 @@ class SessionsController < ApplicationController
   def destroy
     session.delete(:user_id)
     redirect_to root_path, notice: "Signed out."
+  end
+
+  private
+
+  def valid_oauth_state?(expected, actual)
+    return false if expected.blank? || actual.blank?
+    return false unless expected.bytesize == actual.to_s.bytesize
+
+    ActiveSupport::SecurityUtils.secure_compare(expected, actual.to_s)
+  end
+
+  def dev_fallback_user_for(provider)
+    if provider == "github"
+      Auth::SignInService.call!(
+        provider: "github",
+        uid: "dev-github-1",
+        handle: "octocat",
+        avatar_url: nil
+      )
+    else
+      User.where.not(discord_id: nil).first || Auth::SignInService.call!(
+        provider: "discord",
+        uid: "100001",
+        handle: "mark",
+        avatar_url: nil
+      )
+    end
   end
 end

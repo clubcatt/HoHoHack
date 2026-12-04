@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_28_141000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_183000) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -88,8 +88,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_141000) do
     t.index ["user_id"], name: "index_user_achievements_on_user_id"
   end
 
+  create_table "user_identities", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.string "provider", null: false
+    t.string "uid", null: false
+    t.string "handle", null: false
+    t.string "avatar_url"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["provider", "uid"], name: "index_user_identities_on_provider_and_uid", unique: true
+    t.index ["user_id", "provider"], name: "index_user_identities_on_user_id_and_provider", unique: true
+    t.index ["user_id"], name: "index_user_identities_on_user_id"
+  end
+
   create_table "users", force: :cascade do |t|
-    t.string "discord_id", null: false
+    t.string "discord_id"
     t.string "handle", null: false
     t.string "avatar_url"
     t.boolean "discord_roles_opt_in", default: true, null: false
@@ -131,6 +144,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_141000) do
   add_foreign_key "gift_wishes", "wishes"
   add_foreign_key "gifts", "users"
   add_foreign_key "user_achievements", "users"
+  add_foreign_key "user_identities", "users"
   add_foreign_key "wish_favorites", "users"
   add_foreign_key "wish_favorites", "wishes"
   add_foreign_key "wishes", "users"

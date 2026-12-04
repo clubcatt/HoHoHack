@@ -20,9 +20,12 @@ Rails.application.routes.draw do
 
   resource :account, only: [:show, :update], controller: "accounts"
 
-  # Auth & Sessions (Discord OAuth2 + Development User Switcher)
-  get "/auth/discord", to: "sessions#discord_authorize", as: :discord_login
-  get "/auth/discord/callback", to: "sessions#discord_callback", as: :discord_callback
+  # Auth & Sessions (Discord + GitHub OAuth2 + Development User Switcher)
+  get "/login", to: "sessions#new", as: :login
+  get "/auth/discord", to: "sessions#authorize", defaults: { provider: "discord" }, as: :discord_login
+  get "/auth/discord/callback", to: "sessions#callback", defaults: { provider: "discord" }, as: :discord_callback
+  post "/auth/:provider", to: "sessions#authorize", as: :auth_provider, constraints: { provider: /discord|github/ }
+  get "/auth/:provider/callback", to: "sessions#callback", as: :auth_callback, constraints: { provider: /discord|github/ }
   post "/sessions/dev_login", to: "sessions#dev_login", as: :dev_login
   delete "/logout", to: "sessions#destroy", as: :logout
 end
